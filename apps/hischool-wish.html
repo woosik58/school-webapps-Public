@@ -323,6 +323,9 @@ window.DEMO_HANDLE = function(u, o){
     .ef-grid{ grid-template-columns:repeat(2,1fr); }
     .rs-grid{ grid-template-columns:repeat(2,1fr); }
   }
+  .ledger-bar{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin:0 0 14px; }
+  .ledger-bar select,.ledger-bar button{ font-family:inherit; font-size:13.5px; padding:8px 14px; border-radius:3px; border:1px solid var(--ink); background:#fff; cursor:pointer; }
+  .ledger-bar button.primary{ background:var(--ink); color:#fff; }
 </style>
 </head>
 <body>
@@ -401,6 +404,7 @@ window.DEMO_HANDLE = function(u, o){
   <div class="panel" id="panel-stats">
     <div class="sub-tabs" id="statTabs">
       <button type="button" class="active" data-stat="hope">희망학교 통계</button>
+      <button type="button" data-stat="jangyu">장유지역 통계</button>
       <button type="button" data-stat="final">합격한 학교 통계</button>
     </div>
 
@@ -424,6 +428,37 @@ window.DEMO_HANDLE = function(u, o){
             <thead><tr><th>반</th><th class="num">인원</th><th class="num">남</th><th class="num">여</th><th class="num">응답</th></tr></thead>
             <tbody></tbody>
           </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="stat-view" id="stat-view-jangyu">
+      <div class="stat-grid" id="statCardsJangyu"></div>
+      <div class="box">
+        <h2>장유지역 고등학교별 원서 접수 현황</h2>
+        <p class="bsub">대청고·율하고·수남고·삼문고·장유고에 1차 또는 2차 원서를 접수한 학생 기준입니다. 석차백분율은 낮을수록 성적이 좋습니다.</p>
+        <p class="hint" id="jangyuExcludeNote" style="margin:0 0 10px;"></p>
+        <table class="simple" id="jangyuSummaryTable">
+          <thead><tr><th>학교</th><th class="num">접수 학생</th><th class="num">남</th><th class="num">여</th><th class="num">평균</th><th class="num">중앙값</th><th class="num">최고</th><th class="num">최저</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="box">
+        <h2>장유지역 원서 접수 학생 명단</h2>
+        <div class="ledger-bar" style="margin-top:6px;">
+          <select id="jangyuSchool"></select>
+          <select id="jangyuSort">
+            <option value="ban">학급별 (반 · 번호순)</option>
+            <option value="pctAsc">성적별 (우수한 순)</option>
+            <option value="pctDesc">성적별 (낮은 순)</option>
+          </select>
+          <span class="hint" id="jangyuCount" style="margin:0;"></span>
+        </div>
+        <div style="overflow-x:auto;">
+        <table class="simple" id="jangyuList">
+          <thead><tr><th class="num">순</th><th>학교</th><th class="num">반</th><th class="num">번호</th><th>이름</th><th>성별</th><th class="num">석차백분율</th><th>접수</th><th>결과</th></tr></thead>
+          <tbody></tbody>
+        </table>
         </div>
       </div>
     </div>
@@ -1063,6 +1098,13 @@ $('resultSearch').addEventListener('input', renderResultTab);
 const charts = {};
 function countBy(list, fn){ const m = {}; list.forEach(s => { const k = fn(s); m[k] = (m[k] || 0) + 1; }); return m; }
 function topEntries(m, n){ return Object.entries(m).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ko')).slice(0, n); }
+const normSchool = s => String(s || '').replace(/\s+/g, '').replace(/\(가칭\)/g, '').replace(/고등학교/g, '고').replace(/여자고$/, '여고');
+const schLink = (name, ctx) => esc(name); // 조회부에서는 학교 이름을 글자로만 표시
+const JANGYU = ['대청고','율하고','수남고','삼문고','장유고'];
+const jangyuName = sch => { const n = normSchool(sch || ''); return JANGYU.find(j => n === j || n === '김해' + j) || null; };
+// 장유지역 통계에서 제외할 학생(반-번호), 예: ['1-25']
+const JANGYU_EXCLUDE = [];
+const jangyuExcluded = s => JANGYU_EXCLUDE.includes(s.ban + '-' + s.num);
 const statCard = (num, label, small) => `<div class="stat-card"><div class="num ${small ? 'small' : ''}">${esc(num)}</div><div class="label">${label}</div></div>`;
 
 function drawBar(id, labels, values, color, horizontal){
@@ -1087,6 +1129,7 @@ function drawBar(id, labels, values, color, horizontal){
 }
 
 function renderStats(){
+  renderJangyu();
   const total = DATA.length;
   const answered = DATA.filter(s => !isUndecided(s.school));
   const male = DATA.filter(s => s.gender === '남').length;
@@ -1139,6 +1182,52 @@ function renderStats(){
 
 loadData(false);
 setInterval(() => { if(!adminMode) loadData(true); }, 5 * 60 * 1000);   // 5분마다 자동 새로고침 (관리자 모드에서는 쉬어요)
+
+// ---------- 장유지역 통계 ----------
+function renderJangyu(){
+  if(!$('jangyuList')) return;
+  const rows = [];   // 학생·학교 단위(같은 학교에 1·2차 모두 접수하면 한 줄)
+  const skipped = DATA.filter(s => jangyuExcluded(s) && (jangyuName(s.apply1) || jangyuName(s.apply2)));
+  DATA.forEach(s => {
+    if(jangyuExcluded(s)) return;
+    const m = new Map();
+    [[1, s.apply1, s.result1], [2, s.apply2, s.result2]].forEach(([r, sch, res]) => {
+      const j = jangyuName(sch); if(!j) return;
+      if(!m.has(j)) m.set(j, {s, school: j, rounds: [], result: ''});
+      const e = m.get(j); e.rounds.push(r + '차'); if(res) e.result = res;
+    });
+    m.forEach(e => rows.push(e));
+  });
+  const stu = new Set(rows.map(e => e.s.ban + '-' + e.s.num)), uniq = {};
+  rows.forEach(e => { uniq[e.s.ban + '-' + e.s.num] = e.s; });
+  const withPct = [...stu].map(k => uniq[k].pct).filter(p => p !== null);
+  const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+  const med = a => { if(!a.length) return null; const b = [...a].sort((x, y) => x - y), h = b.length >> 1; return b.length % 2 ? b[h] : (b[h - 1] + b[h]) / 2; };
+  const f1 = v => v === null ? '-' : (Math.round(v * 100) / 100).toFixed(2);
+  $('jangyuExcludeNote').textContent = skipped.length ? '※ 특수교육대상자 제외: ' + skipped.map(x => x.ban + '반 ' + x.name + ' (' + (jangyuName(x.apply1) || jangyuName(x.apply2)) + ' 접수)').join(', ') : '';
+  $('statCardsJangyu').innerHTML = statCard(stu.size + '명', '장유지역 원서 접수 학생') +
+    JANGYU.map(j => statCard(rows.filter(e => e.school === j).length + '명', j + ' 접수')).join('');
+  $('statCardsJangyu').classList.add('three');
+  document.querySelector('#jangyuSummaryTable tbody').innerHTML = JANGYU.map(j => {
+    const l = rows.filter(e => e.school === j), p = l.filter(e => e.s.pct !== null).map(e => e.s.pct);
+    return `<tr><td>${schLink(j, 'jangyu')}</td><td class="num">${l.length}</td><td class="num">${l.filter(e => e.s.gender === '남').length}</td><td class="num">${l.filter(e => e.s.gender === '여').length}</td><td class="num">${f1(avg(p))}</td><td class="num">${f1(med(p))}</td><td class="num">${p.length ? f1(Math.min(...p)) : '-'}</td><td class="num">${p.length ? f1(Math.max(...p)) : '-'}</td></tr>`;
+  }).join('') + `<tr class="cat-total"><td>합계 (중복 제외)</td><td class="num">${stu.size}</td><td class="num">${[...stu].filter(k => uniq[k].gender === '남').length}</td><td class="num">${[...stu].filter(k => uniq[k].gender === '여').length}</td><td class="num">${f1(avg(withPct))}</td><td class="num">${f1(med(withPct))}</td><td class="num">${withPct.length ? f1(Math.min(...withPct)) : '-'}</td><td class="num">${withPct.length ? f1(Math.max(...withPct)) : '-'}</td></tr>`;
+  const sel = $('jangyuSchool'), cur = sel.value || 'all';
+  sel.innerHTML = '<option value="all">장유지역 전체 (5개교)</option>' + JANGYU.map(j => `<option value="${j}">${j}</option>`).join('');
+  sel.value = cur;
+  const sortV = $('jangyuSort').value;
+  let list = rows.filter(e => sel.value === 'all' || e.school === sel.value);
+  const pv = (e, d) => e.s.pct === null ? d : e.s.pct;
+  list.sort((a, b) => sortV === 'pctAsc' ? pv(a, 999) - pv(b, 999) || a.s.ban - b.s.ban || a.s.num - b.s.num
+    : sortV === 'pctDesc' ? pv(b, -1) - pv(a, -1) || a.s.ban - b.s.ban || a.s.num - b.s.num
+    : a.s.ban - b.s.ban || a.s.num - b.s.num || JANGYU.indexOf(a.school) - JANGYU.indexOf(b.school));
+  $('jangyuCount').textContent = list.length + '건 (학생 ' + new Set(list.map(e => e.s.ban + '-' + e.s.num)).size + '명)';
+  document.querySelector('#jangyuList tbody').innerHTML = list.length ? list.map((e, i) =>
+    `<tr><td class="num">${i + 1}</td><td>${schLink(e.school, 'jangyu')}</td><td class="num">${e.s.ban}</td><td class="num">${e.s.num}</td><td>${esc(e.s.name)}</td><td>${esc(e.s.gender)}</td><td class="num">${f1(e.s.pct)}</td><td>${e.rounds.join('·')}</td><td>${e.result ? esc(e.result) : '<span style="color:var(--ink-faint);">-</span>'}</td></tr>`).join('')
+    : '<tr><td colspan="9" style="text-align:center;color:var(--ink-faint);">아직 장유지역 고등학교에 원서를 접수한 학생이 없습니다.</td></tr>';
+}
+$('jangyuSchool').addEventListener('change', renderJangyu);
+$('jangyuSort').addEventListener('change', renderJangyu);
 </script>
 </body>
 </html>
