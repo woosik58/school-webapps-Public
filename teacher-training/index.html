@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>교원 연수 이수 조사</title>
+<meta name="claude:search" content="학교 선생님들이 이수한 연수(연수명, 연수기관, 이수번호, 이수일, 연수시간)를 한 화면에 여러 건 입력해 제출하는 조사 웹앱. 관리자는 연수별 정리, 선생님별 합계, 필수 연수 이수 현황표, 미제출자 확인, 엑셀 내려받기를 할 수 있다. 연수 실적 조사, 이수 현황 취합 도구.">
+<style>
+:root{--bg:#f4f6fa;--card:#fff;--ink:#1c2433;--sub:#5b6577;--line:#dde2ea;--pri:#2457d6;--pri2:#e8eefc;--ok:#16794a;--okbg:#e5f5ec;--bad:#b42318;--badbg:#fdecea;--r:12px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+header{background:#1d3b8f;color:#fff;padding:18px 16px 0}
+header .in{max-width:980px;margin:0 auto}
+header h1{margin:0 0 4px;font-size:21px}
+header p{margin:0;opacity:.85;font-size:14px}
+nav{display:flex;gap:4px;margin-top:14px}
+nav button{border:0;background:transparent;color:#cdd8f5;font:inherit;font-weight:600;padding:10px 16px;border-radius:10px 10px 0 0;cursor:pointer}
+nav button.on{background:var(--bg);color:var(--ink)}
+main{max-width:980px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:14px}
+.card h2{margin:0 0 10px;font-size:17px}
+.notice{white-space:pre-wrap;background:var(--pri2);border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:14px}
+label{display:block;font-size:13px;color:var(--sub);margin-bottom:3px;font-weight:600}
+input,select,textarea{width:100%;font:inherit;padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink)}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--pri);outline-offset:-1px;border-color:var(--pri)}
+textarea{min-height:120px;resize:vertical}
+.grid{display:grid;gap:10px}
+.g2{grid-template-columns:1fr 1fr}
+.btn{border:0;border-radius:9px;padding:10px 16px;font:inherit;font-weight:700;cursor:pointer;background:var(--pri);color:#fff}
+.btn.sec{background:var(--pri2);color:var(--pri)}
+.btn.ghost{background:transparent;color:var(--sub);border:1px solid var(--line)}
+.btn.danger{background:var(--badbg);color:var(--bad)}
+.btn.sm{padding:6px 10px;font-size:13px}
+.btn:disabled{opacity:.5;cursor:default}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row.end{justify-content:flex-end}
+.spacer{flex:1}
+.tr{border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px;position:relative;background:#fbfcfe}
+.tr .num{position:absolute;top:-10px;left:10px;background:var(--pri);color:#fff;font-size:12px;font-weight:700;border-radius:20px;padding:1px 9px}
+.tr .del{position:absolute;top:6px;right:6px}
+.trg{display:grid;gap:8px;grid-template-columns:2.2fr 1.3fr 1.3fr;margin-top:4px}
+.trg2{display:grid;gap:8px;grid-template-columns:1fr 1fr 1fr 1fr;margin-top:8px}
+.total{font-weight:700;color:var(--pri)}
+.msg{padding:10px 12px;border-radius:10px;margin-top:10px;font-weight:600}
+.msg.ok{background:var(--okbg);color:var(--ok)}
+.msg.bad{background:var(--badbg);color:var(--bad)}
+.hide{display:none!important}
+.sub{color:var(--sub);font-size:13px}
+.tabs2{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.tabs2 button{border:1px solid var(--line);background:#fff;border-radius:20px;padding:7px 14px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;color:var(--sub)}
+.tabs2 button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+.stat{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:12px}
+.stat b{display:block;font-size:24px}
+.stat span{font-size:13px;color:var(--sub)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{background:#f0f3f8;font-size:13px;color:var(--sub);position:sticky;top:0}
+td.n,th.n{text-align:right;white-space:nowrap}
+.tw{overflow:auto;max-height:70vh;border:1px solid var(--line);border-radius:10px}
+details.grp{border:1px solid var(--line);border-radius:10px;margin-bottom:8px;background:#fff}
+details.grp summary{cursor:pointer;padding:11px 14px;display:flex;gap:10px;align-items:center;list-style:none}
+details.grp summary::-webkit-details-marker{display:none}
+details.grp summary .t{font-weight:700;flex:1}
+details.grp[open] summary{border-bottom:1px solid var(--line)}
+details.grp .body{padding:4px 8px 8px}
+.pill{display:inline-block;border-radius:20px;padding:1px 9px;font-size:12px;font-weight:700;background:var(--pri2);color:var(--pri);white-space:nowrap}
+.pill.req{background:#fff4d6;color:#8a5a00}
+.pill.bad{background:var(--badbg);color:var(--bad)}
+.o{background:var(--okbg);color:var(--ok);text-align:center;font-weight:700}
+.x{background:var(--badbg);color:var(--bad);text-align:center}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{background:var(--badbg);color:var(--bad);border-radius:20px;padding:4px 11px;font-weight:600;font-size:14px}
+#demoBar{background:#ffc72c;color:#14213d;text-align:center;font-weight:600;font-size:13px;padding:6px}
+@media (max-width:700px){.trg,.trg2,.g2{grid-template-columns:1fr 1fr}.trg>div:first-child{grid-column:1/-1}.stats{grid-template-columns:1fr 1fr}}
+@media print{header nav,.noprint,#demoBar{display:none!important}body{background:#fff}.card{border:0}}
+</style>
+</head>
+<body>
+<div id="demoBar" class="hide">체험 모드: 서버 주소가 비어 있어 이 브라우저 안의 가상 데이터로 동작합니다 · 관리자 비밀번호 0000 · <a href="#" id="demoReset">예시 데이터 처음으로</a></div>
+<header><div class="in">
+  <h1 id="title">교원 연수 이수 조사</h1>
+  <p id="deadline">이수한 연수를 한 번에 여러 건 입력할 수 있습니다.</p>
+  <nav><button class="on" data-view="teacher">연수 입력</button><button data-view="admin">관리자</button></nav>
+</div></header>
+
+<main>
+<!-- ===================== 선생님 입력 ===================== -->
+<section id="v-teacher">
+  <div class="card">
+    <div id="notice" class="notice hide"></div>
+    <div class="grid g2">
+      <div><label for="tName">이름</label><input id="tName" autocomplete="name" placeholder="예: 홍길동"></div>
+      <div><label for="tPin">확인번호 (숫자 4자리)</label><input id="tPin" inputmode="numeric" maxlength="4" placeholder="처음 제출할 때 정하는 번호"></div>
+    </div>
+    <p class="sub" style="margin:8px 0 0">확인번호는 나중에 내 제출 내역을 불러와 고칠 때 씁니다. 다시 제출하면 이전 내역이 새 내용으로 바뀝니다.</p>
+    <div class="row" style="margin-top:10px"><button class="btn sec sm" id="loadMine">내 제출 내역 불러오기</button><span id="mineMsg" class="sub"></span></div>
+  </div>
+
+  <div class="card">
+    <div class="row"><h2 style="margin:0">이수한 연수</h2><span class="spacer"></span><span class="total" id="tTotal">합계 0시간</span></div>
+    <p class="sub" style="margin:4px 0 14px">연수명은 목록에서 고르면 같은 연수끼리 정확히 묶입니다. 목록에 없으면 직접 쓰세요.</p>
+    <div id="rows"></div>
+    <div class="row">
+      <button class="btn sec" id="addRow">+ 연수 추가</button>
+      <button class="btn ghost" id="togglePaste">엑셀에서 붙여넣기</button>
+    </div>
+    <div id="pasteBox" class="hide" style="margin-top:10px">
+      <label for="pasteTa">엑셀(또는 나이스 이수 내역)에서 복사한 줄을 붙여 넣으세요. 열 순서: 연수명 · 연수기관 · 이수번호 · 이수일 · 연수시간</label>
+      <textarea id="pasteTa" placeholder="아동학대 예방교육	OO연수원	2026-00123	2026-03-15	4"></textarea>
+      <div class="row" style="margin-top:6px"><button class="btn sm" id="doPaste">줄로 넣기</button></div>
+    </div>
+    <datalist id="trList"></datalist>
+  </div>
+
+  <div class="row end"><button class="btn" id="submit" style="padding:13px 26px;font-size:16px">제출하기</button></div>
+  <div id="tMsg"></div>
+</section>
+
+<!-- ===================== 관리자 ===================== -->
+<section id="v-admin" class="hide">
+  <div class="card" id="loginCard">
+    <h2>관리자 로그인</h2>
+    <div class="row"><input id="aPw" type="password" placeholder="관리자 비밀번호" style="max-width:260px"><button class="btn" id="aLogin">들어가기</button></div>
+    <div id="aLoginMsg"></div>
+  </div>
+
+  <div id="adminBody" class="hide">
+    <div class="stats">
+      <div class="stat"><b id="sSub">0</b><span>제출한 선생님</span></div>
+      <div class="stat"><b id="sMiss">-</b><span>미제출</span></div>
+      <div class="stat"><b id="sCnt">0</b><span>입력된 연수 건수</span></div>
+      <div class="stat"><b id="sHrs">0</b><span>총 연수시간</span></div>
+    </div>
+    <div class="row noprint" style="margin-bottom:10px">
+      <div class="tabs2" id="aTabs" style="margin:0">
+        <button class="on" data-t="byTr">연수별 정리</button>
+        <button data-t="byT">선생님별</button>
+        <button data-t="req">필수 연수 현황</button>
+        <button data-t="miss">미제출자</button>
+        <button data-t="all">전체 목록</button>
+        <button data-t="set">설정</button>
+      </div>
+      <span class="spacer"></span>
+      <button class="btn sm ghost" id="aRefresh">새로고침</button>
+      <button class="btn sm" id="aXlsx">엑셀 내려받기</button>
+    </div>
+
+    <div class="card" data-p="byTr">
+      <div class="row" style="margin-bottom:10px"><input id="qTr" placeholder="연수명 검색" style="max-width:280px"><span class="spacer"></span><button class="btn sm ghost" id="openAll">모두 펼치기</button></div>
+      <p class="sub" style="margin:0 0 10px">띄어쓰기·괄호·기호만 다른 연수명은 같은 연수로 묶습니다.</p>
+      <div id="byTr"></div>
+    </div>
+
+    <div class="card hide" data-p="byT">
+      <div class="row" style="margin-bottom:10px"><input id="qT" placeholder="이름 검색" style="max-width:280px"></div>
+      <div id="byT"></div>
+    </div>
+
+    <div class="card hide" data-p="req">
+      <p class="sub" style="margin:0 0 10px">설정의 연수 목록에서 앞에 * 를 붙인 연수가 필수 연수입니다. 교사 명단에 있는 선생님마다 이수 여부를 보여 줍니다.</p>
+      <div id="reqBox"></div>
+    </div>
+
+    <div class="card hide" data-p="miss">
+      <div id="missBox"></div>
+    </div>
+
+    <div class="card hide" data-p="all">
+      <div id="allBox"></div>
+    </div>
+
+    <div class="card hide" data-p="set">
+      <h2>조사 설정</h2>
+      <div class="grid">
+        <div class="grid g2">
+          <div><label for="cTitle">조사 제목</label><input id="cTitle" placeholder="예: 2026학년도 교원 연수 이수 실적 조사"></div>
+          <div><label for="cDeadline">제출 마감일</label><input id="cDeadline" type="date"></div>
+        </div>
+        <div><label for="cNotice">안내문 (선생님 화면 맨 위에 보임)</label><textarea id="cNotice" style="min-height:80px" placeholder="예: 2026.3.1.~2026.12.31. 이수한 연수를 모두 입력해 주세요."></textarea></div>
+        <div class="grid g2">
+          <div><label for="cTeachers">교사 명단 (한 줄에 한 명, 미제출자 확인용)</label><textarea id="cTeachers" style="min-height:220px" placeholder="홍길동&#10;김철수"></textarea><p class="sub">이 명단은 관리자 화면에서만 보입니다.</p></div>
+          <div><label for="cTrainings">연수 목록 (한 줄에 하나, 필수 연수는 앞에 *)</label><textarea id="cTrainings" style="min-height:220px" placeholder="*아동학대 예방교육&#10;*성희롱·성폭력 예방교육&#10;학교폭력 예방교육"></textarea><p class="sub">선생님 화면의 연수명 고르기 목록이 됩니다.</p></div>
+        </div>
+        <div class="row end"><span id="cMsg" class="sub"></span><button class="btn" id="cSave">설정 저장</button></div>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<script>
+/* ============================================================
+   설치: Code.gs 를 구글 Apps Script에 붙여 넣고 웹 앱으로 배포한 뒤,
+   나온 주소(…/exec)를 아래 API_URL 에 넣으세요.
+   비워 두면 체험 모드(이 브라우저 안의 가상 데이터)로 동작합니다.
+   ============================================================ */
+const API_URL = '';
+
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const normName = s => String(s || '').replace(/\s+/g, '');
+const normTr = s => String(s || '').toLowerCase().replace(/[\s\(\)\[\]\{\}<>「」『』〈〉《》·ㆍ,.\-_~:;'"!?/\\|]+/g, '');
+const num = v => { const n = parseFloat(String(v).replace(/[^0-9.]/g, '')); return isFinite(n) ? n : 0; };
+const fmtH = h => (Math.round(h * 10) / 10).toLocaleString('ko-KR');
+const TYPES = ['원격', '집합', '혼합', '기타'];
+
+/* ---------------- 서버 통신 ---------------- */
+async function api(body) {
+  if (!API_URL) return DEMO.handle(JSON.parse(JSON.stringify(body)));
+  const r = await fetch(API_URL, { method: 'POST', body: JSON.stringify(body) });
+  return r.json();
+}
+
+/* ---------------- 체험 모드 ---------------- */
+const DEMO = (() => {
+  const KEY = 'teacher_training_demo_v1';
+  const seed = () => {
+    const T = Array.from({ length: 24 }, (_, i) => '교사' + String(i + 1).padStart(2, '0'));
+    const pool = [
+      ['아동학대 예방교육', '중앙교육연수원', 3], ['성희롱·성폭력 예방교육', '교육부', 3], ['학교폭력 예방교육', '시도교육연수원', 4],
+      ['개인정보보호 교육', '개인정보보호위원회', 2], ['심폐소생술(CPR) 실습', '대한적십자사', 4], ['AI 디지털교과서 활용', '시도교육연수원', 15],
+      ['교육활동 보호 연수', '교권보호센터', 6], ['청렴 교육', '국민권익위원회', 2], ['교실 속 생성형 AI 활용', '원격교육연수원', 30]
+    ];
+    const rows = []; const pins = {};
+    T.forEach((t, i) => {
+      if (i % 7 === 5) return; // 일부는 미제출
+      pins[t] = '1234';
+      const k = 2 + (i % 4);
+      for (let j = 0; j < k; j++) {
+        const p = pool[(i * 3 + j * 2) % pool.length];
+        let title = p[0];
+        if (j === 0 && i % 5 === 1) title = title.replace(/ /g, ''); // 띄어쓰기가 다른 이름도 묶이는지
+        rows.push({ at: new Date(2026, 11, 1 + (i % 14), 9 + (j % 8)).toISOString(), name: t, title, org: p[1],
+          no: '2026-' + String(1000 + i * 17 + j).padStart(5, '0'), date: '2026-' + String(3 + ((i + j) % 9)).padStart(2, '0') + '-' + String(1 + ((i * j) % 27)).padStart(2, '0'),
+          hours: p[2], type: TYPES[(i + j) % 3] });
+      }
+    });
+    return {
+      config: { title: '2026학년도 교원 연수 이수 실적 조사 (체험판)', deadline: '2026-12-31',
+        notice: '2026.3.1.~2026.12.31. 이수한 연수를 모두 입력해 주세요.\n체험판의 가상 선생님(교사01~교사24) 확인번호는 1234입니다.',
+        teachers: T.join('\n'),
+        trainings: ['*아동학대 예방교육', '*성희롱·성폭력 예방교육', '*학교폭력 예방교육', '*개인정보보호 교육', '심폐소생술(CPR) 실습', 'AI 디지털교과서 활용', '교육활동 보호 연수', '청렴 교육'].join('\n') },
+      rows, pins
+    };
+  };
+  let db;
+  try { db = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+  if (!db) db = seed();
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) {} };
+  save();
+  return {
+    reset() { localStorage.removeItem(KEY); location.reload(); },
+    async handle(b) {
+      await new Promise(r => setTimeout(r, 150));
+      const pubCfg = { title: db.config.title, notice: db.config.notice, deadline: db.config.deadline, trainings: db.config.trainings };
+      const admin = b.pw === '0000';
+      switch (b.action) {
+        case 'config': return { ok: true, config: pubCfg };
+        case 'mine': {
+          const n = normName(b.name);
+          if (!db.pins[n]) return { ok: true, rows: [] };
+          if (db.pins[n] !== b.pin) return { ok: false, message: '확인번호가 맞지 않습니다.' };
+          return { ok: true, rows: db.rows.filter(r => normName(r.name) === n) };
+        }
+        case 'submit': {
+          const n = normName(b.name);
+          if (db.pins[n] && db.pins[n] !== b.pin) return { ok: false, message: '확인번호가 맞지 않습니다. 처음 제출할 때 정한 번호를 넣어 주세요.' };
+          db.pins[n] = b.pin;
+          db.rows = db.rows.filter(r => normName(r.name) !== n);
+          const at = new Date().toISOString();
+          b.rows.forEach(r => db.rows.push(Object.assign({ at, name: n }, r)));
+          save(); return { ok: true, count: b.rows.length };
+        }
+        case 'admin': if (!admin) return { ok: false, message: '비밀번호가 틀렸습니다.' };
+          return { ok: true, config: db.config, rows: db.rows };
+        case 'saveConfig': if (!admin) return { ok: false, message: '비밀번호가 틀렸습니다.' };
+          db.config = Object.assign(db.config, b.config); save(); return { ok: true };
+        case 'deleteTeacher': if (!admin) return { ok: false, message: '비밀번호가 틀렸습니다.' };
+          { const n = normName(b.name); db.rows = db.rows.filter(r => normName(r.name) !== n); delete db.pins[n]; save(); return { ok: true }; }
+      }
+      return { ok: false, message: '알 수 없는 요청' };
+    }
+  };
+})();
+
+/* ---------------- 공통 ---------------- */
+let CFG = { trainings: '' };
+function parseTrainings(txt) {
+  return String(txt || '').split('\n').map(s => s.trim()).filter(Boolean)
+    .map(s => ({ name: s.replace(/^\*\s*/, ''), req: s.startsWith('*') }));
+}
+function setMsg(el, text, ok) { el.innerHTML = text ? `<div class="msg ${ok ? 'ok' : 'bad'}">${esc(text)}</div>` : ''; }
+
+$$('nav button').forEach(b => b.onclick = () => {
+  $$('nav button').forEach(x => x.classList.toggle('on', x === b));
+  $('#v-teacher').classList.toggle('hide', b.dataset.view !== 'teacher');
+  $('#v-admin').classList.toggle('hide', b.dataset.view !== 'admin');
+});
+
+async function loadConfig() {
+  try {
+    const r = await api({ action: 'config' });
+    if (!r.ok) return;
+    CFG = r.config || CFG;
+    if (CFG.title) { $('#title').textContent = CFG.title; document.title = CFG.title; }
+    if (CFG.deadline) $('#deadline').textContent = '제출 마감: ' + CFG.deadline.replace(/-/g, '. ') + '.';
+    if (CFG.notice) { $('#notice').textContent = CFG.notice; $('#notice').classList.remove('hide'); }
+    $('#trList').innerHTML = parseTrainings(CFG.trainings).map(t => `<option value="${esc(t.name)}">`).join('');
+  } catch (e) { console.warn(e); }
+}
+
+/* ---------------- 선생님 입력 ---------------- */
+function rowHtml(r = {}) {
+  return `<div class="tr"><span class="num"></span><button class="btn sm ghost del" title="이 줄 지우기">삭제</button>
+    <div class="trg">
+      <div><label>연수명</label><input class="f-title" list="trList" value="${esc(r.title)}" placeholder="연수명"></div>
+      <div><label>연수기관</label><input class="f-org" value="${esc(r.org)}" placeholder="예: OO연수원"></div>
+      <div><label>이수번호</label><input class="f-no" value="${esc(r.no)}" placeholder="이수증 번호"></div>
+    </div>
+    <div class="trg2">
+      <div><label>이수일</label><input class="f-date" type="date" value="${esc(r.date)}"></div>
+      <div><label>연수시간</label><input class="f-hours" type="number" min="0" step="0.5" inputmode="decimal" value="${esc(r.hours)}" placeholder="시간"></div>
+      <div><label>형태</label><select class="f-type">${TYPES.map(t => `<option${t === r.type ? ' selected' : ''}>${t}</option>`).join('')}</select></div>
+      <div><label>비고</label><input class="f-memo" value="${esc(r.memo)}" placeholder="선택"></div>
+    </div></div>`;
+}
+function renumber() {
+  $$('#rows .tr').forEach((d, i) => d.querySelector('.num').textContent = i + 1);
+  const t = $$('#rows .f-hours').reduce((a, i) => a + num(i.value), 0);
+  $('#tTotal').textContent = `${$$('#rows .tr').length}건 · 합계 ${fmtH(t)}시간`;
+}
+function addRow(r) { $('#rows').insertAdjacentHTML('beforeend', rowHtml(r)); renumber(); }
+function setRows(list) { $('#rows').innerHTML = ''; (list.length ? list : [{}]).forEach(addRow); }
+$('#rows').addEventListener('click', e => {
+  if (!e.target.classList.contains('del')) return;
+  e.target.closest('.tr').remove();
+  if (!$$('#rows .tr').length) addRow();
+  renumber();
+});
+$('#rows').addEventListener('input', renumber);
+$('#addRow').onclick = () => { addRow(); $$('#rows .f-title').pop().focus(); };
+$('#togglePaste').onclick = () => $('#pasteBox').classList.toggle('hide');
+
+function toDate(s) {
+  s = String(s || '').trim();
+  const m = s.match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);
+  return m ? `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}` : '';
+}
+$('#doPaste').onclick = () => {
+  const lines = $('#pasteTa').value.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  if (!lines.length) return;
+  // 비어 있는 첫 줄은 지우고 넣기
+  $$('#rows .tr').forEach(d => { if (![...d.querySelectorAll('input')].some(i => i.value.trim())) d.remove(); });
+  lines.forEach(l => {
+    const c = l.split('\t').map(s => s.trim());
+    if (c.length < 2) return;
+    addRow({ title: c[0], org: c[1] || '', no: c[2] || '', date: toDate(c[3]), hours: c[4] ? num(c[4]) : '' });
+  });
+  $('#pasteTa').value = ''; $('#pasteBox').classList.add('hide');
+  if (!$$('#rows .tr').length) addRow();
+  renumber();
+};
+
+function readRows() {
+  return $$('#rows .tr').map(d => ({
+    title: d.querySelector('.f-title').value.trim(), org: d.querySelector('.f-org').value.trim(),
+    no: d.querySelector('.f-no').value.trim(), date: d.querySelector('.f-date').value,
+    hours: num(d.querySelector('.f-hours').value), type: d.querySelector('.f-type').value,
+    memo: d.querySelector('.f-memo').value.trim()
+  })).filter(r => r.title || r.no || r.org || r.hours);
+}
+function who() {
+  const name = normName($('#tName').value), pin = $('#tPin').value.trim();
+  if (!name) return setMsg($('#tMsg'), '이름을 입력해 주세요.'), null;
+  if (!/^\d{4}$/.test(pin)) return setMsg($('#tMsg'), '확인번호는 숫자 4자리로 입력해 주세요.'), null;
+  return { name, pin };
+}
+$('#loadMine').onclick = async () => {
+  const w = who(); if (!w) return;
+  $('#mineMsg').textContent = '불러오는 중…'; setMsg($('#tMsg'), '');
+  const r = await api(Object.assign({ action: 'mine' }, w)).catch(e => ({ ok: false, message: '연결 오류: ' + e }));
+  if (!r.ok) { $('#mineMsg').textContent = ''; return setMsg($('#tMsg'), r.message); }
+  if (!r.rows.length) { $('#mineMsg').textContent = '아직 제출한 내역이 없습니다.'; return; }
+  setRows(r.rows); $('#mineMsg').textContent = `제출한 ${r.rows.length}건을 불러왔습니다. 고친 뒤 다시 제출하세요.`;
+};
+$('#submit').onclick = async () => {
+  const w = who(); if (!w) return;
+  const rows = readRows();
+  if (!rows.length) return setMsg($('#tMsg'), '연수를 한 건 이상 입력해 주세요.');
+  const bad = rows.findIndex(r => !r.title || !r.hours);
+  if (bad >= 0) return setMsg($('#tMsg'), `${bad + 1}번 연수의 연수명과 연수시간을 입력해 주세요.`);
+  $('#submit').disabled = true; $('#submit').textContent = '제출하는 중…';
+  const r = await api(Object.assign({ action: 'submit', rows }, w)).catch(e => ({ ok: false, message: '연결 오류: ' + e }));
+  $('#submit').disabled = false; $('#submit').textContent = '제출하기';
+  if (!r.ok) return setMsg($('#tMsg'), r.message);
+  const t = rows.reduce((a, x) => a + x.hours, 0);
+  setMsg($('#tMsg'), `${w.name} 선생님, 제출되었습니다. 연수 ${rows.length}건, 합계 ${fmtH(t)}시간. 고칠 일이 있으면 같은 이름과 확인번호로 불러와 다시 제출하세요.`, true);
+  window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+};
+
+/* ---------------- 관리자 ---------------- */
+let PW = '', DATA = null;
+$('#aPw').addEventListener('keydown', e => { if (e.key === 'Enter') $('#aLogin').click(); });
+$('#aLogin').onclick = async () => { PW = $('#aPw').value; await loadAdmin(); };
+$('#aRefresh').onclick = loadAdmin;
+
+async function loadAdmin() {
+  setMsg($('#aLoginMsg'), '');
+  const r = await api({ action: 'admin', pw: PW }).catch(e => ({ ok: false, message: '연결 오류: ' + e }));
+  if (!r.ok) { $('#adminBody').classList.add('hide'); $('#loginCard').classList.remove('hide'); return setMsg($('#aLoginMsg'), r.message); }
+  DATA = r; $('#loginCard').classList.add('hide'); $('#adminBody').classList.remove('hide');
+  const c = r.config || {};
+  $('#cTitle').value = c.title || ''; $('#cDeadline').value = c.deadline || ''; $('#cNotice').value = c.notice || '';
+  $('#cTeachers').value = c.teachers || ''; $('#cTrainings').value = c.trainings || '';
+  renderAdmin();
+}
+
+$$('#aTabs button').forEach(b => b.onclick = () => {
+  $$('#aTabs button').forEach(x => x.classList.toggle('on', x === b));
+  $$('[data-p]').forEach(p => p.classList.toggle('hide', p.dataset.p !== b.dataset.t));
+});
+
+function model() {
+  const rows = (DATA.rows || []).map(r => Object.assign({}, r, { name: normName(r.name), hours: num(r.hours) }));
+  const trs = parseTrainings(DATA.config.trainings);
+  const roster = [...new Set(String(DATA.config.teachers || '').split('\n').map(normName).filter(Boolean))];
+  // 연수별 묶기: 목록에 있는 연수명이 있으면 그 이름으로, 없으면 가장 많이 쓴 이름으로
+  const listByKey = {}; trs.forEach(t => listByKey[normTr(t.name)] = t);
+  const groups = {};
+  rows.forEach(r => {
+    const k = normTr(r.title) || '(연수명 없음)';
+    (groups[k] = groups[k] || { key: k, rows: [], names: {} }).rows.push(r);
+    groups[k].names[r.title] = (groups[k].names[r.title] || 0) + 1;
+  });
+  const glist = Object.values(groups).map(g => {
+    const listed = listByKey[g.key];
+    g.title = listed ? listed.name : Object.entries(g.names).sort((a, b) => b[1] - a[1])[0][0];
+    g.req = !!(listed && listed.req); g.listed = !!listed;
+    g.people = new Set(g.rows.map(r => r.name)).size;
+    g.hours = g.rows.reduce((a, r) => a + r.hours, 0);
+    g.rows.sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+    return g;
+  }).sort((a, b) => (b.req - a.req) || (b.people - a.people) || a.title.localeCompare(b.title, 'ko'));
+  // 선생님별
+  const tmap = {};
+  rows.forEach(r => { const t = tmap[r.name] = tmap[r.name] || { name: r.name, rows: [], hours: 0, at: '' }; t.rows.push(r); t.hours += r.hours; if (r.at > t.at) t.at = r.at; });
+  const tlist = Object.values(tmap).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+  const submitted = new Set(tlist.map(t => t.name));
+  const missing = roster.filter(n => !submitted.has(n));
+  const notInRoster = roster.length ? tlist.filter(t => !roster.includes(t.name)).map(t => t.name) : [];
+  // 필수 연수 현황
+  const req = trs.filter(t => t.req);
+  const people = roster.length ? roster : tlist.map(t => t.name);
+  const matrix = people.map(n => ({ name: n, cells: req.map(t => {
+    const k = normTr(t.name);
+    const hit = (tmap[n] ? tmap[n].rows : []).filter(r => normTr(r.title) === k);
+    return hit.length ? hit.reduce((a, r) => a + r.hours, 0) : null;
+  }) }));
+  return { rows, trs, roster, glist, tlist, missing, notInRoster, req, matrix, people };
+}
+
+const fmtAt = s => { if (!s) return ''; const d = new Date(s); return isNaN(d) ? s : `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+
+function renderAdmin() {
+  const M = model();
+  $('#sSub').textContent = M.tlist.length;
+  $('#sMiss').textContent = M.roster.length ? M.missing.length : '-';
+  $('#sCnt').textContent = M.rows.length;
+  $('#sHrs').textContent = fmtH(M.rows.reduce((a, r) => a + r.hours, 0));
+
+  // 연수별
+  const q = normTr($('#qTr').value);
+  const gl = M.glist.filter(g => !q || g.key.includes(q));
+  $('#byTr').innerHTML = gl.length ? gl.map(g => `<details class="grp"><summary>
+      <span class="t">${esc(g.title)} ${g.req ? '<span class="pill req">필수</span>' : ''} ${Object.keys(g.names).length > 1 ? `<span class="sub">(${Object.keys(g.names).length}가지 표기)</span>` : ''}</span>
+      <span class="pill">${g.people}명</span><span class="pill">${fmtH(g.hours)}시간</span></summary>
+      <div class="body"><table><thead><tr><th>이름</th><th>연수명(입력한 그대로)</th><th>연수기관</th><th>이수번호</th><th>이수일</th><th class="n">시간</th><th>형태</th></tr></thead><tbody>
+      ${g.rows.map(r => `<tr><td>${esc(r.name)}</td><td>${esc(r.title)}</td><td>${esc(r.org)}</td><td>${esc(r.no)}</td><td>${esc(r.date)}</td><td class="n">${fmtH(r.hours)}</td><td>${esc(r.type)}</td></tr>`).join('')}
+      </tbody></table></div></details>`).join('') : '<p class="sub">아직 제출된 연수가 없습니다.</p>';
+
+  // 선생님별
+  const qt = normName($('#qT').value);
+  const tl = M.tlist.filter(t => !qt || t.name.includes(qt));
+  $('#byT').innerHTML = tl.length ? `<div class="tw"><table><thead><tr><th>이름</th><th class="n">연수 수</th><th class="n">총 시간</th><th>최근 제출</th><th>연수 내역</th><th class="noprint"></th></tr></thead><tbody>
+    ${tl.map(t => `<tr><td><b>${esc(t.name)}</b>${M.roster.length && !M.roster.includes(t.name) ? ' <span class="pill bad">명단에 없음</span>' : ''}</td><td class="n">${t.rows.length}</td><td class="n"><b>${fmtH(t.hours)}</b></td><td>${fmtAt(t.at)}</td>
+      <td class="sub">${t.rows.map(r => `${esc(r.title)} (${fmtH(r.hours)}h)`).join(', ')}</td>
+      <td class="noprint"><button class="btn sm danger" data-del="${esc(t.name)}">삭제</button></td></tr>`).join('')}
+    </tbody></table></div>` : '<p class="sub">제출한 선생님이 없습니다.</p>';
+
+  // 필수 연수
+  if (!M.req.length) $('#reqBox').innerHTML = '<p>필수 연수가 아직 없습니다. <b>설정</b> 탭의 연수 목록에서 연수명 앞에 * 를 붙여 주세요.</p>';
+  else {
+    const doneCnt = M.req.map((_, j) => M.matrix.filter(m => m.cells[j] != null).length);
+    $('#reqBox').innerHTML = `<div class="tw"><table><thead><tr><th>이름</th>${M.req.map((t, j) => `<th style="text-align:center">${esc(t.name)}<br><span class="sub">${doneCnt[j]}/${M.people.length}명</span></th>`).join('')}<th class="n">미이수</th></tr></thead><tbody>
+      ${M.matrix.map(m => { const miss = m.cells.filter(c => c == null).length; return `<tr><td>${esc(m.name)}</td>${m.cells.map(c => c == null ? '<td class="x">미이수</td>' : `<td class="o">${fmtH(c)}h</td>`).join('')}<td class="n">${miss ? `<b style="color:var(--bad)">${miss}</b>` : '0'}</td></tr>`; }).join('')}
+      </tbody></table></div>${M.roster.length ? '' : '<p class="sub">교사 명단이 없어 제출한 선생님만 보여 줍니다. 설정에서 명단을 넣으면 미제출 선생님도 함께 보입니다.</p>'}`;
+  }
+
+  // 미제출
+  if (!M.roster.length) $('#missBox').innerHTML = '<p>교사 명단이 없습니다. <b>설정</b> 탭에 선생님 이름을 한 줄에 한 명씩 넣으면 미제출자가 여기에 나옵니다.</p>';
+  else $('#missBox').innerHTML = `<div class="row" style="margin-bottom:10px"><h2 style="margin:0">미제출 ${M.missing.length}명 <span class="sub">/ 명단 ${M.roster.length}명</span></h2><span class="spacer"></span>${M.missing.length ? '<button class="btn sm sec" id="copyMiss">이름 복사 (메신저 안내용)</button>' : ''}</div>
+      ${M.missing.length ? `<div class="chips">${M.missing.map(n => `<span class="chip">${esc(n)}</span>`).join('')}</div>` : '<div class="msg ok">모든 선생님이 제출했습니다.</div>'}
+      ${M.notInRoster.length ? `<h2 style="margin-top:18px">명단에 없는 이름으로 제출 ${M.notInRoster.length}명</h2><p class="sub">이름을 잘못 쓴 경우일 수 있습니다. 명단 이름과 비교해 보세요.</p><div class="chips">${M.notInRoster.map(n => `<span class="chip" style="background:var(--pri2);color:var(--pri)">${esc(n)}</span>`).join('')}</div>` : ''}`;
+  const cm = $('#copyMiss');
+  if (cm) cm.onclick = () => { navigator.clipboard.writeText(M.missing.join(', ')).then(() => { cm.textContent = '복사했습니다'; }); };
+
+  // 전체
+  const all = M.rows.slice().sort((a, b) => a.name.localeCompare(b.name, 'ko') || String(a.date).localeCompare(String(b.date)));
+  $('#allBox').innerHTML = all.length ? `<div class="tw"><table><thead><tr><th>제출</th><th>이름</th><th>연수명</th><th>연수기관</th><th>이수번호</th><th>이수일</th><th class="n">시간</th><th>형태</th><th>비고</th></tr></thead><tbody>
+    ${all.map(r => `<tr><td class="sub">${fmtAt(r.at)}</td><td>${esc(r.name)}</td><td>${esc(r.title)}</td><td>${esc(r.org)}</td><td>${esc(r.no)}</td><td>${esc(r.date)}</td><td class="n">${fmtH(r.hours)}</td><td>${esc(r.type)}</td><td>${esc(r.memo)}</td></tr>`).join('')}
+    </tbody></table></div>` : '<p class="sub">아직 제출된 연수가 없습니다.</p>';
+}
+$('#qTr').oninput = renderAdmin; $('#qT').oninput = renderAdmin;
+$('#openAll').onclick = () => { const ds = $$('#byTr details'); const open = !ds.every(d => d.open); ds.forEach(d => d.open = open); };
+$('#byT').addEventListener('click', async e => {
+  const n = e.target.dataset && e.target.dataset.del; if (!n) return;
+  if (!confirm(`${n} 선생님의 제출 내역을 모두 지울까요? 확인번호도 초기화됩니다.`)) return;
+  const r = await api({ action: 'deleteTeacher', pw: PW, name: n });
+  if (!r.ok) return alert(r.message);
+  loadAdmin();
+});
+$('#cSave').onclick = async () => {
+  const config = { title: $('#cTitle').value.trim(), deadline: $('#cDeadline').value, notice: $('#cNotice').value.trim(),
+    teachers: $('#cTeachers').value.split('\n').map(s => s.trim()).filter(Boolean).join('\n'),
+    trainings: $('#cTrainings').value.split('\n').map(s => s.trim()).filter(Boolean).join('\n') };
+  $('#cMsg').textContent = '저장하는 중…';
+  const r = await api({ action: 'saveConfig', pw: PW, config });
+  $('#cMsg').textContent = r.ok ? '저장했습니다.' : r.message;
+  if (r.ok) { await loadAdmin(); loadConfig(); }
+};
+
+/* ---------------- 엑셀(xlsx) 만들기: 외부 라이브러리 없이 ---------------- */
+const XLSX = (() => {
+  const enc = new TextEncoder();
+  const crcT = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  const crc32 = b => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = crcT[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+  function zip(files) {
+    const parts = [], cen = []; let off = 0;
+    files.forEach(f => {
+      const name = enc.encode(f.name), data = enc.encode(f.data), crc = crc32(data);
+      const h = new DataView(new ArrayBuffer(30));
+      h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true);
+      h.setUint32(14, crc, true); h.setUint32(18, data.length, true); h.setUint32(22, data.length, true); h.setUint16(26, name.length, true);
+      parts.push(new Uint8Array(h.buffer), name, data);
+      const c = new DataView(new ArrayBuffer(46));
+      c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true);
+      c.setUint32(16, crc, true); c.setUint32(20, data.length, true); c.setUint32(24, data.length, true); c.setUint16(28, name.length, true); c.setUint32(42, off, true);
+      cen.push(new Uint8Array(c.buffer), name);
+      off += 30 + name.length + data.length;
+    });
+    const cenSize = cen.reduce((a, b) => a + b.length, 0);
+    const e = new DataView(new ArrayBuffer(22));
+    e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, cenSize, true); e.setUint32(16, off, true);
+    return new Blob([...parts, ...cen, new Uint8Array(e.buffer)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  }
+  const x = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, '');
+  const col = i => { let s = ''; i++; while (i) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = (i - m - 1) / 26; } return s; };
+  function sheetXml(rows, widths) {
+    const body = rows.map((r, ri) => `<row r="${ri + 1}">${r.map((v, ci) => {
+      const ref = col(ci) + (ri + 1), st = ri === 0 ? ' s="1"' : '';
+      return typeof v === 'number' ? `<c r="${ref}"${st}><v>${v}</v></c>` : `<c r="${ref}" t="inlineStr"${st}><is><t xml:space="preserve">${x(v)}</t></is></c>`;
+    }).join('')}</row>`).join('');
+    const cols = widths ? `<cols>${widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols>` : '';
+    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>${cols}<sheetData>${body}</sheetData></worksheet>`;
+  }
+  return function (sheets, filename) {
+    const files = [
+      { name: '[Content_Types].xml', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>` },
+      { name: '_rels/.rels', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>` },
+      { name: 'xl/workbook.xml', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheets.map((s, i) => `<sheet name="${x(s.name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets></workbook>` },
+      { name: 'xl/_rels/workbook.xml.rels', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>` },
+      { name: 'xl/styles.xml', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="맑은 고딕"/></font><font><b/><sz val="11"/><name val="맑은 고딕"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE8EEFC"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>` },
+      ...sheets.map((s, i) => ({ name: `xl/worksheets/sheet${i + 1}.xml`, data: sheetXml(s.rows, s.widths) }))
+    ];
+    const a = document.createElement('a'); a.href = URL.createObjectURL(zip(files)); a.download = filename;
+    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  };
+})();
+
+$('#aXlsx').onclick = () => {
+  if (!DATA) return;
+  const M = model();
+  const byTr = [['연수명(정리)', '이름', '연수명(입력)', '연수기관', '이수번호', '이수일', '연수시간', '형태', '비고']];
+  M.glist.forEach(g => g.rows.forEach(r => byTr.push([g.title, r.name, r.title, r.org || '', r.no || '', r.date || '', r.hours, r.type || '', r.memo || ''])));
+  const sumTr = [['연수명', '필수', '이수 인원', '총 시간']];
+  M.glist.forEach(g => sumTr.push([g.title, g.req ? '필수' : '', g.people, g.hours]));
+  const byT = [['이름', '연수 수', '총 연수시간', '연수 내역']];
+  M.tlist.forEach(t => byT.push([t.name, t.rows.length, t.hours, t.rows.map(r => `${r.title}(${r.hours}h)`).join(', ')]));
+  const all = [['제출 시각', '이름', '연수명', '연수기관', '이수번호', '이수일', '연수시간', '형태', '비고']];
+  M.rows.slice().sort((a, b) => a.name.localeCompare(b.name, 'ko')).forEach(r => all.push([fmtAt(r.at), r.name, r.title, r.org || '', r.no || '', r.date || '', r.hours, r.type || '', r.memo || '']));
+  const sheets = [
+    { name: '연수별 정리', rows: byTr, widths: [28, 10, 28, 18, 16, 12, 9, 7, 14] },
+    { name: '연수별 인원', rows: sumTr, widths: [30, 6, 10, 10] },
+    { name: '선생님별 합계', rows: byT, widths: [10, 8, 11, 80] },
+    { name: '전체 응답', rows: all, widths: [12, 10, 28, 18, 16, 12, 9, 7, 14] }
+  ];
+  if (M.req.length) {
+    const req = [['이름', ...M.req.map(t => t.name), '미이수 수']];
+    M.matrix.forEach(m => req.push([m.name, ...m.cells.map(c => c == null ? '미이수' : c), m.cells.filter(c => c == null).length]));
+    sheets.push({ name: '필수 연수 현황', rows: req, widths: [10, ...M.req.map(() => 16), 9] });
+  }
+  if (M.roster.length) sheets.push({ name: '미제출자', rows: [['이름'], ...M.missing.map(n => [n])], widths: [14] });
+  const d = new Date();
+  XLSX(sheets, `연수이수조사_${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}.xlsx`);
+};
+
+/* ---------------- 시작 ---------------- */
+if (!API_URL) { $('#demoBar').classList.remove('hide'); $('#demoReset').onclick = e => { e.preventDefault(); DEMO.reset(); }; }
+setRows([]);
+loadConfig();
+</script>
+</body>
+</html>
