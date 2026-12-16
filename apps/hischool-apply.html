@@ -1,0 +1,1668 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<script>
+/* ===== 체험판 모드: 실제 서버 대신 이 브라우저 안의 예시 데이터만 씁니다 ===== */
+(function(){
+  var KEY = 'demo2_' + 'hischool';
+  var mem = null;
+  window.DEMO = {
+    get: function(seed){
+      try { var s = localStorage.getItem(KEY); if (s) return JSON.parse(s); } catch(e) {}
+      if (mem) return mem;
+      mem = seed(); DEMO.put(mem); return mem;
+    },
+    put: function(v){ mem = v; try { localStorage.setItem(KEY, JSON.stringify(v)); } catch(e) {} },
+    reset: function(){ try { localStorage.removeItem(KEY); } catch(e) {} mem = null; location.reload(); }
+  };
+  var realFetch = window.fetch ? window.fetch.bind(window) : null;
+  window.fetch = function(u, o){
+    u = String(u && u.url || u);
+    if (u.indexOf('https://demo.example') === 0) {
+      return new Promise(function(res){
+        setTimeout(function(){
+          var r = window.DEMO_HANDLE ? window.DEMO_HANDLE(u, o || {}) : {};
+          res(new Response(JSON.stringify(r), {status:200, headers:{'Content-Type':'application/json'}}));
+        }, 120);
+      });
+    }
+    return realFetch(u, o);
+  };
+  window.EventSource = function(){ this.addEventListener = function(){}; this.close = function(){}; };
+  function toast(m){
+    var t = document.getElementById('demo-toast');
+    if (!t) { t = document.createElement('div'); t.id = 'demo-toast'; document.body.appendChild(t); }
+    t.textContent = m; t.className = 'on'; clearTimeout(toast.h); toast.h = setTimeout(function(){ t.className = ''; }, 2400);
+  }
+  window.alert = function(m){ toast(String(m)); };
+  window.confirm = function(){ return true; };
+  window.prompt = function(){ return '0000'; };
+  var css = '#demo-bar{position:fixed;left:0;right:0;bottom:0;z-index:2147483000;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:center;padding:6px 12px;background:#ffc72c;color:#14213d;font:600 13px/1.4 system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;box-shadow:0 -2px 8px rgba(0,0,0,.15)}#demo-bar a,#demo-bar button{font:inherit;color:#14213d;background:#fff;border:0;border-radius:8px;padding:6px 10px;cursor:pointer;text-decoration:none}body{padding-bottom:52px!important}#demo-toast{position:fixed;left:50%;bottom:64px;transform:translateX(-50%);z-index:2147483001;background:#14213d;color:#fff;padding:10px 16px;border-radius:10px;font:15px system-ui,sans-serif;opacity:0;pointer-events:none;transition:opacity .2s}#demo-toast.on{opacity:1}';
+  document.addEventListener('DOMContentLoaded', function(){
+    var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+    var b = document.createElement('div'); b.id = 'demo-bar';
+    b.innerHTML = '<span>체험판 · 실제 학생 정보 없음, 모두 가상 데이터 · 관리자 비밀번호 0000</span><button type="button" id="demo-reset">예시 데이터 처음으로</button><a href="../index.html">웹앱 모음으로</a>';
+    document.body.appendChild(b);
+    document.getElementById('demo-reset').onclick = function(){ DEMO.reset(); };
+  });
+})();
+</script>
+<script>
+
+var DEMO_RNG = (function(seed){ return function(){ seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; }; })(11);
+function rnd(n){ return Math.floor(DEMO_RNG() * n); }
+function pick(a){ return a[rnd(a.length)]; }
+var SUR = ['김','이','박','최','정','강','조','윤','장','임','한','오','서','신','권','황','안','송','전','홍'];
+var G1 = ['서','민','지','하','도','예','시','유','주','수','은','현','윤','채','태','준','다','나','가','소'];
+var G2 = ['윤','준','아','린','현','우','원','연','진','율','호','빈','은','서','온','결','람','솔','희','인'];
+function fakeName(a, b){ return '학생' + a + '-' + (b < 10 ? '0' : '') + b; }
+
+var HS_SCHOOLS = [
+  ['대청고',14],['율하고',14],['수남고',12],['삼문고',10],['장유고',12],['김해여고',4],
+  ['김해외고',3],['경남과학고',1],['경남예술고',1],['김해생명과학고',4],['마산공고',3],['김해건설공고',3],
+  ['경남관광고',2],['한국나노마이스터고',2],['경남자동차고',2],['경남간호고',2],['미정',6]];
+var ZEON = /외고|과학고|예술고|생명과학|공고|관광|마이스터|자동차|간호/;
+function hsPick(){ var t=0,i,r; for(i=0;i<HS_SCHOOLS.length;i++) t+=HS_SCHOOLS[i][1]; r=rnd(t); for(i=0;i<HS_SCHOOLS.length;i++){ r-=HS_SCHOOLS[i][1]; if(r<0) return HS_SCHOOLS[i][0]; } return '미정'; }
+function hsSeed(){
+  var rows = [];
+  for (var ban=1; ban<=9; ban++){
+    var n = 22 + rnd(4);
+    for (var num=1; num<=n; num++){
+      var school = hsPick(), s = {ban:ban, num:num, name:fakeName(ban, num), gender: rnd(2)?'남':'여', pct: Math.round((1+DEMO_RNG()*99)*10)/10,
+        school: school, note0:'', note1:'', note2:'', apply1:'', result1:'', apply2:'', result2:'', finalSchool:'', finalResult:''};
+      if (school !== '미정' && rnd(10) < 8){
+        s.apply1 = school;
+        if (ZEON.test(school)){
+          s.result1 = rnd(10) < 8 ? '합격' : '불합격';
+          if (s.result1 === '불합격'){ s.apply2 = pick(['대청고','율하고','수남고','장유고']); }
+        }
+      }
+      if (/공고|관광|자동차|간호/.test(school) && rnd(2)) s.note0 = pick(['전자과','건축과','호텔관광과','자동차과','간호과']);
+      rows.push(s);
+    }
+  }
+  return {rows: rows};
+}
+window.DEMO_HANDLE = function(u, o){
+  var st = DEMO.get(hsSeed);
+  if ((o.method || 'GET').toUpperCase() === 'GET') return {ok:true, data: st.rows};
+  var p = {}; try { p = JSON.parse(o.body); } catch(e) {}
+  if (p.action === 'auth') return {ok: true};
+  var r = p.row || {}, k = function(x){ return x.ban + '-' + x.num; };
+  if (p.action === 'update') st.rows = st.rows.map(function(x){ return k(x) === k(r) ? Object.assign({}, x, r) : x; });
+  if (p.action === 'delete') st.rows = st.rows.filter(function(x){ return k(x) !== k(r); });
+  if (p.action === 'add') st.rows = st.rows.concat([r]);
+  DEMO.put(st);
+  return {ok:true, data: st.rows};
+};
+
+</script>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2027. 고입 원서 제출 (체험판)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+<style>
+  :root{
+    --ink:#1B2A4A;
+    --ink-soft:#3D4B6B;
+    --ink-faint:#7C879C;
+    --paper:#F7F3EA;
+    --paper-line:#DFD8C6;
+    --gold:#B5842A;
+    --gold-soft:#F1E4C6;
+    --rose:#A64B4B;
+    --rose-soft:#F3E2E0;
+    --good:#2E7D5B;
+    --good-soft:#DEEFE5;
+    --white:#FFFEFB;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'PretendardVariable','Pretendard',-apple-system,BlinkMacSystemFont,'Malgun Gothic',sans-serif;
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{ max-width:920px; margin:0 auto; padding:36px 20px 80px; }
+
+  /* ---------- header ---------- */
+  header{ margin-bottom:24px; border-bottom:2px solid var(--ink); padding-bottom:16px; }
+  .eyebrow{ font-size:13px; color:var(--ink-soft); letter-spacing:0.02em; margin-bottom:6px; }
+  .hd-row{ display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
+  h1{ font-family:'Noto Serif KR',serif; font-weight:700; font-size:28px; margin:0; letter-spacing:-0.01em; }
+  .sub{ font-size:14px; color:var(--ink-soft); margin-top:8px; line-height:1.5; }
+  .sync-row{ display:flex; align-items:center; gap:10px; margin-top:10px; flex-wrap:wrap; }
+  .sync-status{ font-size:12px; color:var(--ink-soft); }
+  .sync-status.error{ color:var(--rose); }
+  .sync-status.ok{ color:#4A7A4A; }
+  .mini-btn{
+    appearance:none; font-family:inherit; font-size:12px; font-weight:600;
+    background:var(--white); border:1px solid var(--paper-line); color:var(--ink-soft);
+    border-radius:20px; padding:4px 11px; cursor:pointer;
+  }
+  .mini-btn:hover{ border-color:var(--gold); color:var(--ink); }
+
+  .admin-btn{
+    appearance:none; font-family:inherit; font-size:12.5px; font-weight:600;
+    background:var(--white); border:1px solid var(--ink); color:var(--ink);
+    border-radius:20px; padding:6px 14px; cursor:pointer; white-space:nowrap; flex-shrink:0;
+  }
+  .admin-btn.on{ background:var(--gold); border-color:var(--gold); color:var(--white); }
+  .admin-login{ display:flex; gap:8px; align-items:center; margin:0 0 18px; flex-wrap:wrap; }
+  .admin-login input{ font-family:inherit; font-size:14px; padding:8px 10px; border:1px solid var(--paper-line); border-radius:3px; }
+  .admin-login button{ font-family:inherit; font-size:13px; padding:8px 14px; border:1px solid var(--ink); background:var(--ink); color:var(--white); border-radius:3px; cursor:pointer; }
+  .admin-msg{ font-size:12.5px; color:var(--rose); }
+  .admin-note{
+    display:none; background:var(--gold-soft); border:1px solid #E4C688; color:#5A430F;
+    border-radius:4px; padding:9px 12px; font-size:12.8px; font-weight:600; margin-bottom:16px;
+  }
+  .admin-note.show{ display:block; }
+
+  /* ---------- tabs ---------- */
+  .tabs{ display:flex; gap:4px; margin-bottom:24px; border-bottom:1px solid var(--paper-line); overflow-x:auto; }
+  .tab-btn{
+    appearance:none; background:none; border:none; font-family:inherit; font-size:15px; font-weight:600;
+    color:var(--ink-soft); padding:10px 4px; margin-right:22px; cursor:pointer; white-space:nowrap;
+    border-bottom:2px solid transparent; transform:translateY(1px);
+  }
+  .tab-btn.active{ color:var(--ink); border-bottom-color:var(--gold); }
+  .panel{ display:none; }
+  .panel.active{ display:block; }
+
+  /* ---------- search ---------- */
+  .search-box{ margin-bottom:6px; }
+  .search-box input{
+    width:100%; font-family:inherit; font-size:17px; padding:14px 16px;
+    border:1.5px solid var(--ink); border-radius:3px; background:var(--white); color:var(--ink); outline:none;
+  }
+  .search-box input:focus{ border-color:var(--gold); box-shadow:0 0 0 3px var(--gold-soft); }
+  .hint{ font-size:12.5px; color:var(--ink-soft); margin:8px 2px 18px; }
+
+  /* ---------- rows ---------- */
+  .result-list{ border-top:1px solid var(--ink); }
+  .result-row{ padding:13px 4px; border-bottom:1px solid var(--paper-line); }
+  .rr-main{ display:flex; align-items:center; justify-content:space-between; gap:14px; }
+  .result-left{ display:flex; align-items:baseline; gap:9px; min-width:0; flex-wrap:wrap; }
+  .rr-right{ display:flex; align-items:center; gap:8px; flex-shrink:0; }
+  .badge{
+    font-variant-numeric:tabular-nums; font-size:12.5px; color:var(--ink-soft);
+    background:var(--white); border:1px solid var(--paper-line); border-radius:3px; padding:2px 7px; white-space:nowrap;
+  }
+  .name{ font-size:17px; font-weight:600; white-space:nowrap; }
+  .pct{ font-size:13.5px; color:var(--ink-soft); font-variant-numeric:tabular-nums; }
+  .gender-tag{ font-size:11.5px; font-weight:600; padding:2px 6px; border-radius:3px; flex-shrink:0; }
+  .gender-tag.m{ background:#DCE6F5; color:#2B4C7E; }
+  .gender-tag.f{ background:#F5E3EC; color:#8A3B63; }
+  .school-tag{
+    font-size:14.5px; font-weight:600; color:var(--ink); background:var(--gold-soft);
+    padding:5px 12px; border-radius:3px; white-space:nowrap;
+  }
+  .school-tag.empty{ background:var(--rose-soft); color:var(--rose); font-weight:500; }
+  .res-line{ margin-top:8px; font-size:12.8px; color:var(--ink-soft); line-height:1.7; }
+  .res-line b{ color:var(--ink); }
+  .note-txt{ display:inline-block; margin-left:4px; padding:0 6px; border-radius:3px; background:var(--paper-line); color:var(--ink-soft); font-size:11.5px; font-weight:500; }
+  .rr-note{ font-size:11.5px; color:var(--ink-soft); margin-top:3px; text-align:right; }
+  .rb{ display:inline-block; font-size:11px; font-weight:700; padding:1px 7px; border-radius:20px; background:#ECE7D8; color:var(--ink-soft); margin-left:3px; }
+  .rb.pass{ background:var(--good-soft); color:var(--good); }
+  .rb.fail{ background:var(--rose-soft); color:var(--rose); }
+  .empty-msg{ padding:40px 4px; text-align:center; color:var(--ink-soft); font-size:14.5px; }
+  .placeholder{ padding:56px 4px; text-align:center; color:var(--ink-soft); font-size:14.5px; line-height:1.7; }
+  .edit-btn{
+    font-family:inherit; font-size:12px; padding:4px 10px; border:1px solid var(--paper-line);
+    background:var(--white); border-radius:3px; cursor:pointer; color:var(--ink-soft); flex-shrink:0;
+  }
+
+  /* ---------- chips / pills ---------- */
+  .school-grid{ display:flex; flex-wrap:wrap; gap:8px; margin-bottom:24px; }
+  .school-chip{
+    font-family:inherit; font-size:14px; background:var(--white); border:1px solid var(--ink);
+    border-radius:20px; padding:7px 14px; cursor:pointer; color:var(--ink); display:flex; align-items:center; gap:6px;
+  }
+  .school-chip .cnt{ font-size:12px; color:var(--white); background:var(--ink); border-radius:10px; padding:1px 7px; font-variant-numeric:tabular-nums; }
+  .school-chip.active{ background:var(--ink); color:var(--white); }
+  .school-chip.active .cnt{ background:var(--gold); }
+  .detail-header{ display:flex; align-items:baseline; justify-content:space-between; gap:10px; flex-wrap:wrap; border-bottom:2px solid var(--ink); padding-bottom:10px; margin-bottom:4px; }
+  .detail-header h2{ font-family:'Noto Serif KR',serif; font-size:20px; margin:0; }
+  .detail-sub{ font-weight:400; font-size:15px; color:var(--ink-soft); }
+  .sort-toggle{ display:inline-flex; gap:2px; background:var(--white); border:1px solid var(--paper-line); border-radius:20px; padding:2px; }
+  .sort-toggle button{ appearance:none; border:none; background:none; font-family:inherit; font-size:12.5px; padding:5px 11px; border-radius:16px; cursor:pointer; color:var(--ink-soft); }
+  .sort-toggle button.active{ background:var(--ink); color:var(--white); }
+  .cat-pills{ display:flex; flex-wrap:wrap; gap:6px; margin-bottom:22px; padding-bottom:14px; border-bottom:1px solid var(--paper-line); }
+  .cat-pill{
+    appearance:none; font-family:inherit; font-size:13.5px; font-weight:600; background:var(--white);
+    border:1px solid var(--paper-line); color:var(--ink-soft); border-radius:4px; padding:7px 12px; cursor:pointer; display:flex; gap:6px; align-items:baseline;
+  }
+  .cat-pill .n{ font-size:12px; font-variant-numeric:tabular-nums; color:var(--gold); }
+  .cat-pill.active{ background:var(--ink); border-color:var(--ink); color:var(--white); }
+  .cat-pill.active .n{ color:var(--gold-soft); }
+  .cat-section{ margin-bottom:22px; }
+  .cat-title{
+    display:flex; align-items:baseline; justify-content:space-between; gap:10px; flex-wrap:wrap;
+    font-family:'Noto Serif KR',serif; font-weight:700; font-size:16px; border-bottom:1px solid var(--ink); padding-bottom:6px; margin-bottom:10px;
+  }
+  .cat-meta{ font-family:'PretendardVariable','Pretendard',sans-serif; font-weight:400; font-size:12.5px; color:var(--ink-soft); }
+  .cat-section .school-grid{ margin-bottom:0; }
+  .cat-badge{ font-family:'PretendardVariable','Pretendard',sans-serif; font-size:11.5px; font-weight:600; background:var(--gold-soft); color:var(--ink); border-radius:3px; padding:2px 7px; vertical-align:middle; }
+
+  /* ---------- edit / add forms ---------- */
+  .edit-form{ padding:14px 12px; background:var(--gold-soft); border-radius:4px; margin:4px 0; }
+  .ef-head{ display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
+  .ef-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px 10px; }
+  .ef-f{ display:flex; flex-direction:column; gap:3px; font-size:11.5px; font-weight:700; color:var(--ink-soft); }
+  .ef-f input, .ef-f select{ font-family:inherit; font-size:13.5px; font-weight:400; padding:6px 8px; border:1px solid var(--paper-line); border-radius:3px; background:var(--white); color:var(--ink); width:100%; }
+  .ef-sec{ grid-column:1 / -1; font-size:12px; font-weight:700; color:var(--gold); border-bottom:1px solid #E4C688; padding-bottom:3px; margin-top:6px; }
+  .ef-sec:first-child{ margin-top:0; }
+  .ef-f input:disabled, .ef-f select:disabled{ background:#EDE7D3; color:#9A9480; cursor:not-allowed; }
+  .ef-f.ef-check{ flex-direction:row; align-items:center; gap:6px; font-weight:600; align-self:end; padding-bottom:7px; }
+  .ef-f.ef-check input{ width:auto; }
+  .ef-hint{ grid-column:1 / -1; font-size:12.5px; color:#5A430F; background:rgba(255,255,255,.6); border-radius:3px; padding:7px 10px; }
+  .ef-actions{ display:flex; gap:8px; margin-top:12px; }
+  .ef-actions button, .delete-btn{ font-family:inherit; font-size:12.5px; padding:6px 14px; border-radius:3px; border:1px solid var(--ink); cursor:pointer; }
+  .save-btn{ background:var(--ink); color:var(--white); }
+  .cancel-btn{ background:var(--white); color:var(--ink-soft); }
+  .delete-btn{ background:var(--rose); border-color:var(--rose); color:var(--white); }
+  .add-form{ margin-top:24px; padding:16px; border:1.5px dashed var(--paper-line); border-radius:6px; }
+  .add-form h3{ font-family:'Noto Serif KR',serif; font-size:15px; margin:0 0 12px; }
+  .add-form-row{ display:flex; flex-wrap:wrap; gap:8px; }
+  .add-form-row input, .add-form-row select{ font-family:inherit; font-size:13.5px; padding:7px 9px; border:1px solid var(--paper-line); border-radius:3px; }
+  .add-form-row button{ font-family:inherit; font-size:13px; padding:7px 16px; border-radius:3px; border:1px solid var(--ink); background:var(--ink); color:var(--white); cursor:pointer; }
+
+  /* ---------- 원서 결과 ---------- */
+  .stat-grid{ display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:20px; }
+  .stat-grid.three{ grid-template-columns:repeat(3,1fr); }
+  .stat-card{ background:var(--white); border:1px solid var(--paper-line); border-radius:6px; padding:16px 14px; }
+  .stat-card .num{ font-family:'Noto Serif KR',serif; font-size:26px; font-weight:700; color:var(--ink); line-height:1.15; }
+  .stat-card .num.small{ font-size:18px; }
+  .stat-card .label{ font-size:12.5px; color:var(--ink-faint); margin-top:6px; }
+  .filter-row{ margin-bottom:14px; }
+  .filter-label{ font-size:12px; font-weight:700; color:var(--ink-soft); margin:0 0 6px; }
+  .rs-card{ padding:14px 4px; border-bottom:1px solid var(--paper-line); }
+  .rs-head{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:9px; }
+  .rs-grid{ display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+  .rs-cell{ background:var(--white); border:1px solid var(--paper-line); border-radius:4px; padding:8px 10px; display:flex; flex-direction:column; gap:2px; }
+  .rs-cell .flabel{ font-size:11px; font-weight:700; color:var(--ink-faint); }
+  .rs-cell .fval{ font-size:13.5px; font-weight:600; }
+  .rs-cell .fval.muted{ color:var(--ink-faint); font-weight:500; }
+  .rs-cell.final.ok{ background:var(--good-soft); border-color:#BBDCC9; }
+  .rs-cell.final.ok .fval{ color:var(--good); }
+
+  /* ---------- stats ---------- */
+  .sub-tabs{ display:flex; gap:6px; margin-bottom:18px; flex-wrap:wrap; }
+  .sub-tabs button{ appearance:none; font-family:inherit; font-size:13.5px; font-weight:600; background:var(--white); border:1px solid var(--paper-line); color:var(--ink-soft); border-radius:20px; padding:8px 16px; cursor:pointer; }
+  .sub-tabs button.active{ background:var(--ink); border-color:var(--ink); color:var(--white); }
+  .stat-view{ display:none; }
+  .stat-view.active{ display:block; }
+  .box{ background:var(--white); border:1px solid var(--paper-line); border-radius:6px; padding:18px; margin-bottom:16px; }
+  .box h2{ font-family:'Noto Serif KR',serif; font-size:16px; margin:0 0 3px; }
+  .box .bsub{ font-size:12.5px; color:var(--ink-faint); margin:0 0 14px; }
+  .chart-wrap{ position:relative; height:260px; }
+  .chart-wrap.tall{ height:340px; }
+  .two-col{ display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  table.simple{ width:100%; border-collapse:collapse; font-size:13.5px; }
+  table.simple th, table.simple td{ text-align:left; padding:8px 8px; border-bottom:1px solid var(--paper-line); }
+  table.simple th{ color:var(--ink-faint); font-weight:600; font-size:12.5px; }
+  table.simple td.num, table.simple th.num{ text-align:right; font-variant-numeric:tabular-nums; }
+  table.simple td.num{ font-weight:600; }
+
+  footer{ margin-top:44px; padding-top:16px; border-top:1px solid var(--paper-line); font-size:12px; color:var(--ink-soft); text-align:center; line-height:1.7; }
+
+  @media (max-width:640px){
+    .wrap{ padding:26px 14px 60px; }
+    h1{ font-size:22px; }
+    .name{ font-size:15.5px; }
+    .school-tag{ font-size:13px; padding:4px 9px; }
+    .rr-main{ flex-direction:column; align-items:flex-start; gap:8px; }
+    .stat-grid{ grid-template-columns:repeat(2,1fr); }
+    .stat-grid.three{ grid-template-columns:repeat(2,1fr); }
+    .two-col{ grid-template-columns:1fr; }
+    .ef-grid{ grid-template-columns:repeat(2,1fr); }
+    .rs-grid{ grid-template-columns:repeat(2,1fr); }
+  }
+
+  /* ---------- 원서발급대장 출력 ---------- */
+  .ledger-bar{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin:0 0 14px; }
+  .ledger-bar select,.ledger-bar button{ font-family:inherit; font-size:13.5px; padding:8px 14px; border-radius:3px; border:1px solid var(--ink); background:#fff; cursor:pointer; }
+  .ledger-bar button.primary{ background:var(--ink); color:#fff; }
+  #ledgerRoot{ display:none; }
+  .lg-page{ width:190mm; margin:0 auto; padding:6mm 0; page-break-after:always; color:#000; font-family:'Malgun Gothic','맑은 고딕',sans-serif; }
+  .lg-page:last-child{ page-break-after:auto; }
+  .lg-top{ display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:5mm; }
+  .lg-title{ font-size:14.5pt; font-weight:700; line-height:1.5; }
+  .lg-title small{ display:block; font-size:12pt; font-weight:600; }
+  .lg-sign{ border-collapse:collapse; table-layout:fixed; width:80mm; flex:none; }
+  .lg-sign th,.lg-sign td{ border:1px solid #000; width:20mm; text-align:center; }
+  .lg-sign th{ background:#E7E2D3; font-size:10pt; height:6mm; }
+  .lg-sign td{ height:20mm; }
+  .lg-tbl{ border-collapse:collapse; width:100%; table-layout:fixed; font-size:10pt; }
+  .lg-tbl th,.lg-tbl td{ border:1px solid #000; text-align:center; padding:0 2px; height:7.4mm; overflow:hidden; word-break:keep-all; }
+  .lg-tbl th{ background:#E7E2D3; font-weight:700; }
+  .lg-tbl td.sch{ font-size:9pt; }
+  @media print{
+    @page{ size:A4 portrait; margin:10mm; }
+    body.printing-ledger > *:not(#ledgerRoot){ display:none !important; }
+    body.printing-ledger #ledgerRoot{ display:block !important; }
+    body.printing-ledger{ background:#fff !important; }
+  }
+
+  .fcat-grid{ display:grid; grid-template-columns:repeat(5,1fr); gap:8px; margin:0 0 12px; }
+  .fcat-card{ border:1px solid var(--paper-line); background:#fff; padding:10px 8px; text-align:center; border-radius:3px; }
+  .fcat-card .n{ font-size:22px; font-weight:700; color:var(--navy,#1F2A44); }
+  .fcat-card .l{ font-size:11.5px; color:var(--ink-faint); margin-top:2px; line-height:1.35; }
+  table.simple tr.cat-row td{ background:#EFE9D8; font-weight:700; border-top:2px solid var(--ink-faint); }
+  table.simple tr.cat-row td.num{ font-weight:700; }
+  table.simple tr.cat-total td{ border-top:2px solid var(--ink); font-weight:700; }
+  table.simple td.indent{ padding-left:20px; }
+  @media (max-width:560px){ .fcat-grid{ grid-template-columns:repeat(2,1fr); } }
+
+  a.sch-link{ color:var(--navy,#1F2A44); text-decoration:underline dotted; text-underline-offset:3px; cursor:pointer; }
+  a.sch-link:hover{ color:var(--gold,#B98A2E); }
+  #schoolModal{ position:fixed; inset:0; background:rgba(20,25,40,.45); display:none; align-items:center; justify-content:center; z-index:50; padding:16px; }
+  #schoolModal.open{ display:flex; }
+  #schoolModal .sm-card{ background:#FFFDF8; border:1px solid var(--paper-line); border-radius:6px; width:min(720px,100%); max-height:86vh; overflow:auto; padding:18px 20px 20px; box-shadow:0 12px 40px rgba(0,0,0,.25); }
+  #schoolModal .sm-head{ display:flex; justify-content:space-between; align-items:flex-start; gap:12px; margin-bottom:6px; }
+  #schoolModal h3{ margin:0; font-size:18px; }
+  #schoolModal .sm-close{ border:1px solid var(--ink); background:#fff; border-radius:3px; padding:4px 12px; cursor:pointer; font-family:inherit; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">관동중학교 3학년 · 2026학년도 2학기</div>
+    <div class="hd-row">
+      <h1>2027. 고입 원서 제출</h1>
+      <button id="adminToggleBtn" class="admin-btn">관리자 모드</button>
+    </div>
+    <div class="sub">이름·학급·성적대·고등학교별 희망 현황과 고입 원서 접수·합격 결과를 한곳에서 볼 수 있습니다.</div>
+    <div class="sync-row">
+      <span id="syncStatus" class="sync-status">데이터를 불러오는 중…</span>
+      <button id="refreshBtn" class="mini-btn">새로고침</button>
+    </div>
+  </header>
+
+  <div id="adminPanel" class="admin-login" style="display:none;">
+    <input type="password" id="adminPasswordInput" placeholder="관리자 비밀번호">
+    <button id="adminLoginBtn">확인</button>
+    <span id="adminLoginMsg" class="admin-msg"></span>
+  </div>
+  <div id="adminNote" class="admin-note">관리자 모드가 켜져 있습니다. 각 학생의 [수정] 버튼으로 값을 고치고 저장하면 구글 시트에 바로 반영됩니다.</div>
+
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="search">이름으로 찾기</button>
+    <button class="tab-btn" data-tab="class">학급별 명단</button>
+    <button class="tab-btn" data-tab="band">성적대별 명단</button>
+    <button class="tab-btn" data-tab="school">고등학교별 명단</button>
+    <button class="tab-btn" data-tab="result">원서 결과</button>
+    <button class="tab-btn" data-tab="stats">원서 통계</button>
+  </div>
+
+  <!-- 이름으로 찾기 -->
+  <div class="panel active" id="panel-search">
+    <div class="search-box"><input type="text" id="searchInput" placeholder="학생 이름을 입력하세요 (예: 김도연)" autocomplete="off"></div>
+    <div class="hint">이름 일부만 입력해도 검색됩니다. 반-번호(예: 3-12)로도 검색할 수 있어요.</div>
+    <div class="result-list" id="resultList"></div>
+  </div>
+
+  <!-- 학급별 -->
+  <div class="panel" id="panel-class">
+    <div class="school-grid" id="classGrid"></div>
+    <div id="classDetail"><div class="placeholder">위에서 학급을 선택하면<br>학급 전체 명단이 여기 표시됩니다.</div></div>
+    <div id="addStudentArea"></div>
+  </div>
+
+  <!-- 성적대별 -->
+  <div class="panel" id="panel-band">
+    <div class="hint" style="margin-top:0;">석차백분율을 10%씩 구간으로 나눈 명단입니다. 숫자가 낮을수록 상위권입니다.</div>
+    <div class="school-grid" id="bandGrid"></div>
+    <div id="bandDetail"><div class="placeholder">위에서 성적 구간을 선택하면<br>해당 구간 학생 명단이 여기 표시됩니다.</div></div>
+  </div>
+
+  <!-- 고등학교별 -->
+  <div class="panel" id="panel-school">
+    <div id="schoolGrid"></div>
+    <div id="schoolDetail"><div class="placeholder">위에서 고등학교를 선택하면<br>희망 학생 명단이 여기 표시됩니다.</div></div>
+  </div>
+
+  <!-- 원서 결과 -->
+  <div class="panel" id="panel-result">
+    <div class="stat-grid" id="resultCards"></div>
+    <div class="search-box"><input type="text" id="resultSearch" placeholder="이름으로 찾기 (선택)" autocomplete="off" style="font-size:15px; padding:10px 14px;"></div>
+    <div class="filter-row" style="margin-top:14px;">
+      <p class="filter-label">학급</p>
+      <div class="school-grid" id="resClassChips" style="margin-bottom:10px;"></div>
+      <p class="filter-label">진행 상태</p>
+      <div class="school-grid" id="resStatusChips" style="margin-bottom:6px;"></div>
+    </div>
+    <div class="ledger-bar">
+      <select id="ledgerClass"></select>
+      <button type="button" class="primary" id="ledgerPrint">원서발급대장 출력</button>
+      <button type="button" id="ledgerXlsx">엑셀로 저장</button>
+      <span class="hint" style="margin:0;">학급별로 A4 한 장씩 인쇄됩니다. 발급일은 원서접수 시기에 맞춰 자동 입력됩니다.</span>
+    </div>
+    <div class="hint" style="margin-top:0;">1희망은 처음 적어 낸 희망 학교, 1차·2차는 실제로 원서를 접수한 학교와 결과, 최종은 진학이 확정된 학교입니다.</div>
+    <div class="result-list" id="resultCardList"></div>
+  </div>
+
+  <!-- 통계 -->
+  <div class="panel" id="panel-stats">
+    <div class="sub-tabs" id="statTabs">
+      <button type="button" class="active" data-stat="hope">희망학교 통계</button>
+      <button type="button" data-stat="apply">원서 접수 통계</button>
+      <button type="button" data-stat="jangyu">장유지역 통계</button>
+      <button type="button" data-stat="final">합격한 학교 통계</button>
+    </div>
+
+    <div class="stat-view active" id="stat-view-hope">
+      <div class="stat-grid" id="statCardsHope"></div>
+      <div class="box">
+        <h2>학교 유형별 희망 인원</h2>
+        <p class="bsub">1희망 학교 이름으로 구분했습니다.</p>
+        <div class="chart-wrap"><canvas id="typeChart"></canvas></div>
+      </div>
+      <div class="two-col">
+        <div class="box">
+          <h2>희망 학교 Top 10</h2>
+          <p class="bsub">1희망 학교 기준입니다.</p>
+          <div class="chart-wrap tall"><canvas id="hopeSchoolChart"></canvas></div>
+        </div>
+        <div class="box">
+          <h2>반별 희망 응답 현황</h2>
+          <p class="bsub">반별 전체 인원과 희망 학교 응답 인원입니다.</p>
+          <table class="simple" id="classTableHope">
+            <thead><tr><th>반</th><th class="num">인원</th><th class="num">남</th><th class="num">여</th><th class="num">응답</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="stat-view" id="stat-view-apply">
+      <div class="stat-grid" id="statCardsApply"></div>
+      <div class="box" id="applyCheckBox">
+        <h2>원서 미접수 확인</h2>
+        <p class="bsub">원서를 아직 쓰지 않았거나, 1차에 불합격했는데 2차 원서를 쓰지 않은 학생입니다. 최종합격이 확정된 학생은 제외합니다.</p>
+        <div class="stat-grid three" id="applyCheckCards"></div>
+        <div class="ledger-bar"><select id="applyCheckClass"></select><span class="hint" id="applyCheckCount" style="margin:0;"></span></div>
+        <div style="overflow-x:auto;">
+        <table class="simple" id="applyCheckTable">
+          <thead><tr><th>구분</th><th class="num">반</th><th class="num">번호</th><th>이름</th><th>성별</th><th class="num">석차백분율</th><th>1희망고(참고)</th><th>1차 원서</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        </div>
+      </div>
+      <div class="box">
+        <h2>원서 접수 학교명 · 학생 수 (유형별)</h2>
+        <p class="bsub">1차·2차 원서를 접수한 학교를 유형별로 묶어 보여 줍니다. 합격·불합격은 결과가 입력된 건만 셉니다.</p>
+        <div class="fcat-grid" id="applyCatCards"></div>
+        <table class="simple" id="applySchoolTable">
+          <thead><tr><th>학교명</th><th class="num">1차</th><th class="num">2차</th><th class="num">접수 건수</th><th class="num">합격</th><th class="num">불합격</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="two-col">
+        <div class="box">
+          <h2>원서 접수 학교 Top 10</h2>
+          <p class="bsub">1차·2차 원서 접수 건수 기준입니다.</p>
+          <div class="chart-wrap tall"><canvas id="applySchoolChart"></canvas></div>
+        </div>
+        <div class="box">
+          <h2>반별 원서 접수 현황</h2>
+          <p class="bsub">반별 전체 인원과 원서를 접수한 학생 수입니다.</p>
+          <table class="simple" id="classTableApply">
+            <thead><tr><th>반</th><th class="num">인원</th><th class="num">1차</th><th class="num">2차</th><th class="num">접수 학생</th><th class="num">접수율</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="stat-view" id="stat-view-jangyu">
+      <div class="stat-grid" id="statCardsJangyu"></div>
+      <div class="box">
+        <h2>장유지역 고등학교별 원서 접수 현황</h2>
+        <p class="bsub">대청고·율하고·수남고·삼문고·장유고에 1차 또는 2차 원서를 접수한 학생 기준입니다. 석차백분율은 낮을수록 성적이 좋습니다.</p>
+        <p class="hint" id="jangyuExcludeNote" style="margin:0 0 10px;"></p>
+        <table class="simple" id="jangyuSummaryTable">
+          <thead><tr><th>학교</th><th class="num">접수 학생</th><th class="num">남</th><th class="num">여</th><th class="num">평균</th><th class="num">중앙값</th><th class="num">최고</th><th class="num">최저</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="box">
+        <h2>장유지역 원서 접수 학생 명단</h2>
+        <div class="ledger-bar" style="margin-top:6px;">
+          <select id="jangyuSchool"></select>
+          <select id="jangyuSort">
+            <option value="ban">학급별 (반 · 번호순)</option>
+            <option value="pctAsc">성적별 (우수한 순)</option>
+            <option value="pctDesc">성적별 (낮은 순)</option>
+          </select>
+          <span class="hint" id="jangyuCount" style="margin:0;"></span>
+        </div>
+        <div style="overflow-x:auto;">
+        <table class="simple" id="jangyuList">
+          <thead><tr><th class="num">순</th><th>학교</th><th class="num">반</th><th class="num">번호</th><th>이름</th><th>성별</th><th class="num">석차백분율</th><th>접수</th><th>결과</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="stat-view" id="stat-view-final">
+      <div class="stat-grid" id="statCardsFinal"></div>
+      <div class="two-col">
+        <div class="box">
+          <h2>최종합격 학교 Top 10</h2>
+          <p class="bsub">최종합격이 확정된 학교 기준입니다.</p>
+          <div class="chart-wrap tall"><canvas id="finalSchoolChart"></canvas></div>
+        </div>
+        <div class="box">
+          <h2>최종합격 학교명 · 학생 수 (유형별)</h2>
+          <p class="bsub">최종합격이 확정된 학교를 유형별로 묶어 인원을 보여 줍니다.</p>
+          <div class="fcat-grid" id="finalCatCards"></div>
+          <table class="simple" id="finalSchoolTable">
+            <thead><tr><th>학교명</th><th class="num">남</th><th class="num">여</th><th class="num">학생 수</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="box">
+        <h2>반별 최종합격 현황</h2>
+        <p class="bsub">반별 전체 인원과 최종합격 확정 인원입니다.</p>
+        <table class="simple" id="classTableFinal">
+          <thead><tr><th>반</th><th class="num">인원</th><th class="num">최종합격</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <footer>석차백분율은 11월 18일 내신성적 마감 기준입니다. · 체험판은 예시 데이터를 씁니다.</footer>
+</div>
+
+<datalist id="schoolList"></datalist>
+
+<script>
+// 조회부 시트에 연결된 Apps Script 웹앱 주소 (Code.gs 를 같은 스크립트에 붙여 넣고 '새 버전'으로 배포하면 주소는 그대로 유지됩니다)
+const SCRIPT_URL = "https://demo.example/api";
+
+const $ = id => document.getElementById(id);
+let DATA = [];
+let adminMode = false;
+let adminPassword = "";
+
+const UNDECIDED = new Set(['', '미정', '없음', '-', '해당없음', '미제출', '모르겠다']);
+const isUndecided = v => UNDECIDED.has(String(v == null ? '' : v).trim());
+const isPass = v => { const t = String(v || ''); return /합격/.test(t) && !/불합격/.test(t); };
+const isFail = v => /불합격/.test(String(v || ''));
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function normalize(d){
+  const str = v => v == null ? '' : String(v).trim();
+  let pct = (d.pct === null || d.pct === undefined || d.pct === '') ? null : Number(d.pct);
+  if(pct !== null && !isFinite(pct)) pct = null;
+  const o = {
+    ban: Number(d.ban), num: Number(d.num), name: str(d.name), gender: str(d.gender), pct: pct,
+    school: str(d.school), note0: str(d.note0), note1: str(d.note1), note2: str(d.note2),
+    apply1: str(d.apply1), result1: str(d.result1), apply2: str(d.apply2), result2: str(d.result2),
+    finalSchool: str(d.finalSchool), finalResult: str(d.finalResult)
+  };
+  // 최종합격 칸이 비어 있어도 1차(또는 2차) 합격이면 최종합격으로 보여 줍니다. (시트에 직접 입력한 경우도 같은 규칙)
+  if(!o.finalSchool && !o.finalResult){
+    const e = expectedFinal(o.apply1, o.result1, o.apply2, o.result2);
+    if(e.school){ o.finalSchool = e.school; o.finalResult = e.result; }
+  }
+  return o;
+}
+// 1차 합격 → 1차 학교가 최종합격, 1차 불합격 + 2차 합격 → 2차 학교가 최종합격
+function expectedFinal(a1, r1, a2, r2){
+  if(a1 && isPass(r1)) return {school: a1, result: '합격'};
+  if(a1 && isFail(r1) && a2 && isPass(r2)) return {school: a2, result: '합격'};
+  return {school: '', result: ''};
+}
+const byBanNum = (a, b) => a.ban - b.ban || a.num - b.num;
+const byPct = (a, b) => (a.pct === null ? 999 : a.pct) - (b.pct === null ? 999 : b.pct) || byBanNum(a, b);
+const finalPassed = s => !!s.finalSchool && isPass(s.finalResult);
+function statusOf(s){
+  if(finalPassed(s)) return 'done';
+  if(s.apply1 || s.apply2 || s.finalSchool) return 'wait';
+  return 'none';
+}
+
+// ---------- 학교 급별 분류 ----------
+const CAT_LIST = [
+  {key:'sp', label:'특목고(과학고·외고·예술고·체육고)', short:'특목고'},
+  {key:'me', label:'마이스터고', short:'마이스터고'},
+  {key:'vo', label:'특성화고', short:'특성화고'},
+  {key:'jj', label:'장유지역 학교장전형교(대청고·율하고·수남고·삼문고·장유고)', short:'장유지역 학교장전형교'},
+  {key:'ge', label:'일반고', short:'일반고'},
+  {key:'et', label:'각종학교 및 기타', short:'각종·기타'}
+];
+// 2027학년도 경남 고등학교 입학전형 일정표(18쪽) 기준 학교 분류
+const CAT_SCHOOLS = {
+  // 특목고: 과학고·체육고·예술고·외고 (+ 타 시도 학교)
+  sp: ['경남과학고','경남과고','창원과학고','창원과고','경남체육고','경남예술고','김해외고','경남외고',
+       '대구과학고','부산예술고','충남예술고'],
+  // 마이스터고(산업수요맞춤형고)
+  me: ['공군항공과학고','거제공고','삼천포공고','한국나노마이스터고','한국국제통상마이스터고','부산기계공업고','부산기계공고','부산해사고','현대공고','현대공업고','현대공업고등학교(마이스터고)'],
+  // 특성화고(전기 특성화고 + 체험위주·전국모집 특성화고 + 타 시도)
+  vo: ['거제여자상업고','거제여상','거제여상고','거창승강기고','경남간호고','경남관광고','경남로봇고','경남산업고','경남자동차고','경진고',
+       '김해생명과학고','생과고','김해한일여고','김해한일고','한일여고','남해정보산업고','마산공고','밀양제일고','사천여고','선명여고','신반정보고',
+       '진영제일고','진주기계공고','한국과학기술고','창원기계공고','창녕슈퍼텍고','양산인공지능고',
+       '경남정보고','경남항공고','경남해양과학고','김해건설공고','건설고',
+       '초계고','함안제일고','밀성제일고','삼가고','창녕여고',          // 전기 특성화고 중 일반분야(삼가고 조리과·창녕여고 보건간호과) 등
+       '태봉고','간디고','지리산고','합천평화고',
+       '경북항공고','부산영상예술고','부산컴퓨터과학고','부산조리고','부경보건고'],
+  // 각종학교·고등기술학교 및 기타
+  et: ['거창연극고','경남고성음악고','김해금곡고','남해보물섬고','밀양영화고','경남전자고'],
+  // 이름에 '외고·과학고' 등이 들어가지만 일반고인 학교, 그 외 자주 나오는 일반고
+  // 장유지역 학교장전형교 (일반고 중 따로 구분)
+  jj: ['대청고','율하고','수남고','삼문고','장유고','김해대청고','김해율하고','김해수남고','김해삼문고'],
+  ge: ['진주외고','가야고','거창고','거창대성고','김해여고','남해해성고','밀양동명고','남산고','모계고']
+};
+const NON_SCHOOL = new Set(['', '미제출', '없음', '모르겠다', '미정', '-', '해당없음', '한조고', '김해시내고']);
+const normSchool = s => String(s || '').replace(/\s+/g, '').replace(/\(가칭\)/g, '').replace(/고등학교/g, '고').replace(/여자고$/, '여고');
+const SCHOOL_CAT_MAP = {};
+Object.keys(CAT_SCHOOLS).forEach(k => CAT_SCHOOLS[k].forEach(n => { SCHOOL_CAT_MAP[normSchool(n)] = k; }));
+
+function catOf(school){
+  const n = normSchool(school);
+  if(SCHOOL_CAT_MAP[n]) return SCHOOL_CAT_MAP[n];
+  if(NON_SCHOOL.has(n) || /[,/·]/.test(n)) return 'et';                       // 학교 이름이 아닌 값, 학교가 여러 개 적힌 값
+  if(/^특성화|^전문계|^실업/.test(n)) return 'vo';                           // '특성화고'처럼 유형만 적은 경우
+  if(/^특목|^특수목적/.test(n)) return 'sp';
+  if(/^일반/.test(n)) return 'ge';
+  if(/^각종|^대안/.test(n)) return 'et';
+  if(/마이스터/.test(n)) return 'me';
+  if(/생명과학|해양과학|한국과학기술/.test(n)) return 'vo';                    // '과학고'보다 먼저(특성화고)
+  if(/외고|외국어고|과학고|과고|예술고|국제고|체육고|예고$|체고$/.test(n)) return 'sp';
+  if(/공고|공업|상고|여상|관광고|항공고|조리|컴퓨터|건설|정보고|산업고|기계|보건|로봇|자동차|간호|승강기|인공지능/.test(n)) return 'vo';
+  if(/연극|음악고|영화고|보물섬|기술학교|각종/.test(n)) return 'et';
+  if(/고$/.test(n)) return 'ge';                                              // 나머지 '~고'는 일반고
+  return 'et';
+}
+const catInfo = key => CAT_LIST.find(c => c.key === key);
+function typeOf(s){
+  return isUndecided(s.school) ? '미응답' : catInfo(catOf(s.school)).short;
+}
+
+// ---------- 상태 / 통신 ----------
+function setStatus(msg, cls){
+  const el = $('syncStatus');
+  el.textContent = msg;
+  el.className = 'sync-status' + (cls ? ' ' + cls : '');
+}
+
+async function readJson(res){
+  const text = await res.text();
+  try{ return JSON.parse(text); }
+  catch(e){
+    throw new Error('스크립트 주소가 데이터 대신 웹페이지를 돌려줬습니다. Apps Script 배포(액세스 권한: 모든 사용자)와 승인 상태, 주소(SCRIPT_URL)를 확인하세요.');
+  }
+}
+
+const CACHE_KEY = 'demo_hischool_cache';
+function saveCache(){ try{ localStorage.setItem(CACHE_KEY, JSON.stringify({t: Date.now(), data: DATA})); }catch(e){} }
+function loadCache(){
+  try{
+    const c = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
+    if(c && Array.isArray(c.data) && c.data.length){ DATA = c.data.map(normalize); return c.t; }
+  }catch(e){}
+  return 0;
+}
+let pendingSaves = 0;
+
+async function loadData(silent){
+  if(!silent) setStatus('데이터를 불러오는 중…', '');
+  try{
+    const res = await fetch(SCRIPT_URL);
+    const json = await readJson(res);
+    if(!json.ok) throw new Error(json.error || '불러오기 실패');
+    if(pendingSaves > 0) return;                       // 저장 중에는 화면 값을 덮어쓰지 않음
+    DATA = json.data.map(normalize);
+    saveCache();
+    setStatus('예시 데이터 · 총 ' + DATA.length + '명 · ' + new Date().toLocaleTimeString('ko-KR', {hour12:false}) + ' 기준', 'ok');
+    renderAll();
+  }catch(err){
+    if(DATA.length) setStatus('최신 데이터를 가져오지 못해 저장된 데이터를 보여 줍니다. (' + err.message + ')', 'error');
+    else setStatus('데이터를 불러오지 못했습니다. SCRIPT_URL 설정을 확인해주세요. (' + err.message + ')', 'error');
+  }
+}
+
+async function callApi(payload){
+  const res = await fetch(SCRIPT_URL, {
+    method: 'POST',
+    headers: {'Content-Type': 'text/plain;charset=utf-8'},
+    body: JSON.stringify(Object.assign({password: adminPassword}, payload))
+  });
+  const json = await readJson(res);
+  if(!json.ok) throw new Error(json.error || '요청이 거부되었습니다.');
+  return json;
+}
+
+async function sendUpdate(action, row){
+  // 화면을 먼저 바꾸고(낙관적 갱신), 시트 반영은 뒤에서 확인합니다. 실패하면 되돌립니다.
+  const backup = DATA.slice();
+  const key = r => r.ban + '-' + r.num;
+  const k = key(row);
+  if(action === 'update'){
+    DATA = DATA.map(s => key(s) === k ? normalize(Object.assign({}, s, row)) : s);
+  }else if(action === 'delete'){
+    DATA = DATA.filter(s => key(s) !== k);
+  }else if(action === 'add'){
+    DATA = DATA.concat([normalize(row)]).sort((a, b) => a.ban - b.ban || a.num - b.num);
+  }
+  pendingSaves++;
+  setStatus('저장됨 · 구글시트에 반영 중…', '');
+  renderAll();
+  try{
+    const json = await callApi({action: action, row: row});
+    pendingSaves--;
+    if(pendingSaves === 0 && json.data) DATA = json.data.map(normalize);
+    saveCache();
+    setStatus('저장 완료 · 구글시트에 반영되었습니다 · 총 ' + DATA.length + '명', 'ok');
+    renderAll();
+    return true;
+  }catch(err){
+    pendingSaves--;
+    if(pendingSaves === 0) DATA = backup;
+    setStatus('저장 실패: ' + err.message + ' (화면을 이전 값으로 되돌렸습니다)', 'error');
+    renderAll();
+    alert('저장 실패: ' + err.message);
+    return false;
+  }
+}
+
+function renderAll(){
+  const schools = [...new Set(DATA.flatMap(s => [s.school, s.apply1, s.apply2, s.finalSchool]).filter(v => v && !isUndecided(v)))].sort((a, b) => a.localeCompare(b, 'ko'));
+  $('schoolList').innerHTML = schools.map(n => `<option value="${esc(n)}"></option>`).join('');
+  renderResults(doSearchFilter($('searchInput').value));
+  renderChips(); renderDetail();
+  renderBandChips(); renderBandDetail();
+  renderClassChips(); renderClassDetail();
+  renderResultTab();
+  renderStats();
+}
+
+// ---------- 관리자 로그인 ----------
+$('adminToggleBtn').addEventListener('click', () => {
+  if(adminMode){
+    adminMode = false; adminPassword = '';
+    $('adminToggleBtn').classList.remove('on');
+    $('adminToggleBtn').textContent = '관리자 모드';
+    $('adminPanel').style.display = 'none';
+    $('adminNote').classList.remove('show');
+    renderAll();
+  } else {
+    $('adminPanel').style.display = $('adminPanel').style.display === 'none' ? 'flex' : 'none';
+  }
+});
+async function doAdminLogin(){
+  const pw = $('adminPasswordInput').value;
+  if(!pw){ $('adminLoginMsg').textContent = '비밀번호를 입력하세요.'; return; }
+  $('adminLoginMsg').textContent = '확인 중…';
+  adminPassword = pw;
+  try{
+    await callApi({action: 'auth'});
+    adminMode = true;
+    $('adminToggleBtn').classList.add('on');
+    $('adminToggleBtn').textContent = '관리자 모드 (켜짐)';
+    $('adminPanel').style.display = 'none';
+    $('adminNote').classList.add('show');
+    $('adminLoginMsg').textContent = '';
+    $('adminPasswordInput').value = '';
+    renderAll();
+  }catch(err){
+    adminPassword = '';
+    $('adminLoginMsg').textContent = err.message;
+  }
+}
+$('adminLoginBtn').addEventListener('click', doAdminLogin);
+$('adminPasswordInput').addEventListener('keydown', e => { if(e.key === 'Enter') doAdminLogin(); });
+$('refreshBtn').addEventListener('click', () => loadData(false));
+
+// ---------- 탭 ----------
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    $('panel-' + btn.dataset.tab).classList.add('active');
+  });
+});
+document.querySelectorAll('#statTabs button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#statTabs button').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.stat-view').forEach(v => v.classList.remove('active'));
+    btn.classList.add('active');
+    $('stat-view-' + btn.dataset.stat).classList.add('active');
+  });
+});
+
+// ---------- 수정 폼 ----------
+function sel(name, val, opts){
+  const list = opts.includes(val) ? opts : opts.concat([val]);
+  return `<select name="${name}">${list.map(o => `<option value="${esc(o)}" ${o === val ? 'selected' : ''}>${o === '' ? '(없음)' : esc(o)}</option>`).join('')}</select>`;
+}
+const fld = (label, control) => `<label class="ef-f"><span>${label}</span>${control}</label>`;
+const inp = (name, val, extra) => `<input name="${name}" value="${esc(val)}" ${extra || ''}>`;
+
+function editFormHtml(s){
+  const RES = ['', '합격', '불합격'];
+  const exp = expectedFinal(s.apply1, s.result1, s.apply2, s.result2);
+  const hasFinal = !!(s.finalSchool || s.finalResult);
+  const manual = hasFinal && (exp.school !== s.finalSchool || exp.result !== s.finalResult);   // 규칙과 다른 기존 값은 직접 입력 상태로 보존
+  const keep2 = !!(s.apply2 || s.result2);                                                       // 기존 2차 기록이 있으면 열어 둠
+  return `<div class="edit-form" data-key="${s.ban}-${s.num}" data-keep2="${keep2 ? 1 : 0}">
+    <div class="ef-head"><span class="badge">${s.ban}반 ${s.num}번</span><button class="delete-btn" data-act="delete">삭제</button></div>
+    <div class="ef-grid">
+      <div class="ef-sec">기본 정보</div>
+      ${fld('이름', inp('name', s.name))}
+      ${fld('성별', sel('gender', s.gender, ['남', '여']))}
+      ${fld('석차백분율', inp('pct', s.pct === null ? '' : s.pct, 'type="number" step="0.01"'))}
+      ${fld('1희망 학교', inp('school', s.school, 'list="schoolList"'))}
+      ${fld('1희망 학과·비고', inp('note0', s.note0, 'placeholder="예: 전자과"'))}
+      <span></span>
+      <div class="ef-sec">원서 접수 · 합격 결과</div>
+      ${fld('1차 원서접수 학교', inp('apply1', s.apply1, 'list="schoolList"'))}
+      ${fld('1차 합격여부', sel('result1', s.result1, RES))}
+      ${fld('1차 학과·비고', inp('note1', s.note1, 'placeholder="예: 전자과"'))}
+      ${fld('2차 원서접수 학교 (1차 불합격 시)', inp('apply2', s.apply2, 'list="schoolList"'))}
+      ${fld('2차 합격여부', sel('result2', s.result2, RES))}
+      ${fld('2차 학과·비고', inp('note2', s.note2, 'placeholder="예: 전자과"'))}
+      ${fld('최종합격 학교', inp('finalSchool', s.finalSchool, 'list="schoolList"'))}
+      ${fld('최종합격 여부', sel('finalResult', s.finalResult, RES))}
+      <label class="ef-f ef-check"><input type="checkbox" name="manual" ${manual ? 'checked' : ''}> 직접 입력</label>
+      <div class="ef-hint" data-hint></div>
+    </div>
+    <div class="ef-actions"><button class="save-btn" data-act="save">저장</button><button class="cancel-btn" data-act="cancel">취소</button></div>
+  </div>`;
+}
+
+function flowHint(a1, r1, a2, r2, manual){
+  if(manual) return "최종합격을 직접 입력하는 중입니다. (추가모집·등록포기 등 예외를 기록할 때 사용하세요)";
+  if(!a1) return "1차 원서를 접수한 학교를 입력하면 결과를 선택할 수 있어요.";
+  if(!r1) return "1차 결과(합격/불합격)를 선택하세요.";
+  if(isPass(r1)) return "1차 합격 → 최종합격이 자동으로 입력됩니다. 2차 원서는 필요 없어요.";
+  if(isFail(r1)){
+    if(!a2) return "1차 불합격 → 2차 원서를 접수한 학교를 입력하세요.";
+    if(!r2) return "2차 결과(합격/불합격)를 선택하세요. 합격하면 최종합격이 자동으로 입력됩니다.";
+    if(isPass(r2)) return "2차 합격 → 최종합격이 자동으로 입력됩니다.";
+    return "1·2차 모두 불합격입니다. 추가모집 등은 '직접 입력'으로 기록하세요.";
+  }
+  return "";
+}
+
+// 입력 상태에 맞춰 칸을 열고 닫고, 최종합격을 자동으로 채웁니다. (값을 지우지는 않고, 지우는 건 저장할 때만)
+function syncForm(form){
+  const g = n => form.querySelector(`[name="${n}"]`);
+  const a1 = g('apply1').value.trim(), r1 = g('result1'), a2 = g('apply2'), r2 = g('result2');
+  const fs = g('finalSchool'), fr = g('finalResult'), manual = g('manual').checked;
+
+  r1.disabled = !a1;
+  if(!a1) r1.value = '';
+  const open2 = isFail(r1.value) || form.dataset.keep2 === '1';
+  a2.disabled = !open2;
+  if(!a2.value.trim()) r2.value = '';
+  r2.disabled = !open2 || !a2.value.trim();
+
+  if(!manual){
+    const e = expectedFinal(a1, r1.value, a2.value.trim(), r2.value);
+    fs.value = e.school;
+    fr.value = e.result;
+  }
+  fs.disabled = !manual;
+  fr.disabled = !manual;
+  form.querySelector('[data-hint]').textContent = flowHint(a1, r1.value, a2.value.trim(), r2.value, manual);
+}
+
+function bindEditForms(container){
+  container.querySelectorAll('.edit-form').forEach(form => {
+    const [ban, num] = form.dataset.key.split('-').map(Number);
+    const g = n => form.querySelector(`[name="${n}"]`);
+    const val = n => g(n).value.trim();
+    syncForm(form);
+
+    g('apply1').addEventListener('input', () => syncForm(form));
+    g('result1').addEventListener('change', () => { form.dataset.keep2 = '0'; syncForm(form); });
+    g('apply2').addEventListener('input', () => syncForm(form));
+    g('result2').addEventListener('change', () => syncForm(form));
+    g('manual').addEventListener('change', () => syncForm(form));
+
+    g('apply2').addEventListener('change', () => syncForm(form));
+    form.querySelector('[data-act="save"]').addEventListener('click', async () => {
+      syncForm(form);
+      const pct = parseFloat(val('pct'));
+      const open2 = isFail(val('result1')) || form.dataset.keep2 === '1';   // 2차 칸이 닫혀 있으면 2차 기록은 비웁니다
+      await sendUpdate('update', {
+        ban: ban, num: num,
+        name: val('name'), gender: val('gender'), pct: isNaN(pct) ? '' : pct,
+        school: val('school'), note0: val('note0'),
+        apply1: val('apply1'), result1: val('apply1') ? val('result1') : '', note1: val('note1'),
+        apply2: open2 ? val('apply2') : '', result2: open2 ? val('result2') : '', note2: open2 ? val('note2') : '',
+        finalSchool: val('finalSchool'), finalResult: val('finalResult')
+      });
+    });
+    form.querySelector('[data-act="cancel"]').addEventListener('click', renderAll);
+    form.querySelector('[data-act="delete"]').addEventListener('click', async () => {
+      if(!confirm(ban + '반 ' + num + '번 학생을 삭제할까요?')) return;
+      await sendUpdate('delete', {ban: ban, num: num});
+    });
+  });
+}
+
+function bindRowEditButtons(container, list){
+  if(!adminMode) return;
+  container.querySelectorAll('[data-editkey]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const key = btn.dataset.editkey;
+      const row = container.querySelector(`[data-rowkey="${key}"]`);
+      const s = list.find(x => `${x.ban}-${x.num}` === key);
+      if(!row || !s) return;
+      row.outerHTML = editFormHtml(s);
+      bindEditForms(container);
+    });
+  });
+}
+
+// ---------- 공통 행 ----------
+function resBadge(v){
+  if(!v) return '';
+  if(isPass(v)) return `<span class="rb pass">${esc(v)}</span>`;
+  if(isFail(v)) return `<span class="rb fail">${esc(v)}</span>`;
+  return `<span class="rb">${esc(v)}</span>`;
+}
+const genderTag = g => g ? `<span class="gender-tag ${g === '여' ? 'f' : 'm'}">${esc(g)}</span>` : '';
+
+const noteTag = n => n ? `<span class="note-txt">${esc(n)}</span>` : '';
+
+function resLine(s){
+  const parts = [];
+  if(s.apply1) parts.push(`1차 ${esc(s.apply1)}${noteTag(s.note1)}${resBadge(s.result1)}`);
+  if(s.apply2) parts.push(`2차 ${esc(s.apply2)}${noteTag(s.note2)}${resBadge(s.result2)}`);
+  if(s.finalSchool) parts.push(`최종 <b>${esc(s.finalSchool)}</b>${resBadge(s.finalResult)}`);
+  return parts.length ? `<div class="res-line">${parts.join(' · ')}</div>` : '';
+}
+
+function rowHtml(s, opts){
+  opts = opts || {};
+  const empty = isUndecided(s.school);
+  const badge = opts.hideClass ? `${s.num}번` : `${s.ban}반 ${s.num}번`;
+  const editBtn = adminMode ? `<button class="edit-btn" data-editkey="${s.ban}-${s.num}">수정</button>` : '';
+  const pct = (opts.pctInline !== false && s.pct !== null) ? `<span class="pct">(${s.pct}%)</span>` : '';
+  return `<div class="result-row" data-rowkey="${s.ban}-${s.num}">
+    <div class="rr-main">
+      <div class="result-left"><span class="badge">${badge}</span><span class="name">${esc(s.name)}</span>${genderTag(s.gender)}${pct}</div>
+      <div class="rr-right"><div class="school-tag ${empty ? 'empty' : ''}">${esc(s.school || '미제출')}${noteTag(s.note0)}</div>${editBtn}</div>
+    </div>
+    ${resLine(s)}
+  </div>`;
+}
+
+// ---------- 이름으로 찾기 ----------
+function doSearchFilter(q){
+  q = (q || '').trim();
+  if(q === '') return [];
+  const m = q.match(/^(\d+)\D+(\d+)/);
+  const list = m
+    ? DATA.filter(s => s.ban === parseInt(m[1]) && s.num === parseInt(m[2]))
+    : DATA.filter(s => s.name.includes(q));
+  return list.slice().sort(byBanNum);
+}
+function renderResults(list){
+  const box = $('resultList');
+  if($('searchInput').value.trim() === ''){ box.innerHTML = ''; return; }
+  if(list.length === 0){ box.innerHTML = '<div class="empty-msg">일치하는 학생이 없습니다.</div>'; return; }
+  box.innerHTML = list.map(s => rowHtml(s)).join('');
+  bindRowEditButtons(box, list);
+}
+$('searchInput').addEventListener('input', e => renderResults(doSearchFilter(e.target.value)));
+
+// ---------- 고등학교별 ----------
+let currentSchool = null, currentSort = 'pct', currentGenderFilter = 'all', currentCat = 'all';
+
+function renderChips(){
+  const counts = {};
+  DATA.forEach(s => { const k = s.school || '미제출'; counts[k] = (counts[k] || 0) + 1; });
+  const names = Object.keys(counts).sort((a, b) => {
+    if(a === '미제출') return 1;
+    if(b === '미제출') return -1;
+    return counts[b] - counts[a] || a.localeCompare(b, 'ko');
+  });
+  const byCat = {};
+  CAT_LIST.forEach(c => { byCat[c.key] = []; });
+  names.forEach(n => byCat[catOf(n)].push(n));
+  const catStudents = key => byCat[key].reduce((a, n) => a + counts[n], 0);
+
+  const pills = `<div class="cat-pills">
+    <button class="cat-pill ${currentCat === 'all' ? 'active' : ''}" data-cat="all">전체 <span class="n">${DATA.length}</span></button>
+    ${CAT_LIST.map(c => `<button class="cat-pill ${currentCat === c.key ? 'active' : ''}" data-cat="${c.key}">${c.short} <span class="n">${catStudents(c.key)}</span></button>`).join('')}
+  </div>`;
+  const groups = (currentCat === 'all' ? CAT_LIST : CAT_LIST.filter(c => c.key === currentCat)).filter(c => byCat[c.key].length > 0);
+  const sections = groups.length === 0
+    ? '<div class="empty-msg">해당 구분에 희망 학교가 없습니다.</div>'
+    : groups.map(c => `<div class="cat-section">
+        <div class="cat-title"><span>${c.label}</span><span class="cat-meta">학교 ${byCat[c.key].length}곳 · 학생 ${catStudents(c.key)}명</span></div>
+        <div class="school-grid">
+          ${byCat[c.key].map(sc => `<button class="school-chip ${sc === currentSchool ? 'active' : ''}" data-school="${esc(sc)}">${esc(sc)} <span class="cnt">${counts[sc]}</span></button>`).join('')}
+        </div>
+      </div>`).join('');
+  $('schoolGrid').innerHTML = pills + sections;
+
+  $('schoolGrid').querySelectorAll('.cat-pill').forEach(btn => {
+    btn.addEventListener('click', () => {
+      currentCat = btn.dataset.cat;
+      if(currentCat !== 'all' && currentSchool && catOf(currentSchool) !== currentCat) currentSchool = null;
+      renderChips(); renderDetail();
+    });
+  });
+  $('schoolGrid').querySelectorAll('.school-chip').forEach(chip => {
+    chip.addEventListener('click', () => { currentSchool = chip.dataset.school; renderChips(); renderDetail(); });
+  });
+}
+
+function renderDetail(){
+  const box = $('schoolDetail');
+  if(!currentSchool){
+    box.innerHTML = '<div class="placeholder">위에서 고등학교를 선택하면<br>희망 학생 명단이 여기 표시됩니다.</div>';
+    return;
+  }
+  let list = DATA.filter(s => (s.school || '미제출') === currentSchool);
+  const male = list.filter(s => s.gender === '남').length;
+  const female = list.filter(s => s.gender === '여').length;
+  if(currentGenderFilter !== 'all') list = list.filter(s => s.gender === currentGenderFilter);
+  list = list.slice().sort(currentSort === 'pct' ? byPct : byBanNum);
+  box.innerHTML = `
+    <div class="detail-header">
+      <h2>${esc(currentSchool)} <span class="cat-badge">${catInfo(catOf(currentSchool)).short}</span> <span class="detail-sub">(남 ${male} · 여 ${female})</span></h2>
+      <div class="sort-toggle">
+        <button data-sort="pct" class="${currentSort === 'pct' ? 'active' : ''}">석차백분율순</button>
+        <button data-sort="class" class="${currentSort === 'class' ? 'active' : ''}">반-번호순</button>
+      </div>
+    </div>
+    <div class="sort-toggle" style="margin:10px 0 16px;">
+      <button data-gender="all" class="${currentGenderFilter === 'all' ? 'active' : ''}">전체</button>
+      <button data-gender="남" class="${currentGenderFilter === '남' ? 'active' : ''}">남학생</button>
+      <button data-gender="여" class="${currentGenderFilter === '여' ? 'active' : ''}">여학생</button>
+    </div>
+    <div class="result-list">${list.map(s => rowHtml(s)).join('')}</div>`;
+  box.querySelectorAll('[data-sort]').forEach(b => b.addEventListener('click', () => { currentSort = b.dataset.sort; renderDetail(); }));
+  box.querySelectorAll('[data-gender]').forEach(b => b.addEventListener('click', () => { currentGenderFilter = b.dataset.gender; renderDetail(); }));
+  bindRowEditButtons(box, list);
+}
+
+// ---------- 성적대별 ----------
+const BANDS = [];
+for(let i = 0; i < 10; i++) BANDS.push({label: `${i * 10}~${(i + 1) * 10}%`});
+const bandOf = pct => Math.min(9, Math.floor(pct / 10));
+let currentBand = null, bandSort = 'pct';
+
+function renderBandChips(){
+  const counts = new Array(10).fill(0);
+  DATA.forEach(s => { if(s.pct !== null) counts[bandOf(s.pct)]++; });
+  $('bandGrid').innerHTML = BANDS.map((b, i) => `<button class="school-chip ${i === currentBand ? 'active' : ''}" data-band="${i}">${b.label} <span class="cnt">${counts[i]}</span></button>`).join('');
+  $('bandGrid').querySelectorAll('.school-chip').forEach(chip => {
+    chip.addEventListener('click', () => { currentBand = parseInt(chip.dataset.band); renderBandChips(); renderBandDetail(); });
+  });
+}
+function renderBandDetail(){
+  const box = $('bandDetail');
+  if(currentBand === null){
+    box.innerHTML = '<div class="placeholder">위에서 성적 구간을 선택하면<br>해당 구간 학생 명단이 여기 표시됩니다.</div>';
+    return;
+  }
+  const list = DATA.filter(s => s.pct !== null && bandOf(s.pct) === currentBand).sort(bandSort === 'pct' ? byPct : byBanNum);
+  box.innerHTML = `
+    <div class="detail-header">
+      <h2>석차백분율 ${BANDS[currentBand].label} 구간 <span class="detail-sub">(${list.length}명)</span></h2>
+      <div class="sort-toggle">
+        <button data-bsort="pct" class="${bandSort === 'pct' ? 'active' : ''}">석차백분율순</button>
+        <button data-bsort="class" class="${bandSort === 'class' ? 'active' : ''}">반-번호순</button>
+      </div>
+    </div>
+    <div class="result-list">${list.map(s => rowHtml(s, {pctInline: false})).join('')}</div>`;
+  box.querySelectorAll('[data-bsort]').forEach(b => b.addEventListener('click', () => { bandSort = b.dataset.bsort; renderBandDetail(); }));
+  bindRowEditButtons(box, list);
+}
+
+// ---------- 학급별 ----------
+let currentClass = null, classSort = 'num';
+
+function classNumbers(){ return [...new Set(DATA.map(s => s.ban))].sort((a, b) => a - b); }
+
+function renderClassChips(){
+  const counts = {};
+  DATA.forEach(s => { counts[s.ban] = (counts[s.ban] || 0) + 1; });
+  $('classGrid').innerHTML = classNumbers().map(c => `<button class="school-chip ${c === currentClass ? 'active' : ''}" data-class="${c}">${c}반 <span class="cnt">${counts[c]}</span></button>`).join('');
+  $('classGrid').querySelectorAll('.school-chip').forEach(chip => {
+    chip.addEventListener('click', () => { currentClass = parseInt(chip.dataset.class); renderClassChips(); renderClassDetail(); });
+  });
+}
+function renderClassDetail(){
+  const box = $('classDetail'), addArea = $('addStudentArea');
+  if(currentClass === null){
+    box.innerHTML = '<div class="placeholder">위에서 학급을 선택하면<br>학급 전체 명단이 여기 표시됩니다.</div>';
+    addArea.innerHTML = '';
+    return;
+  }
+  const list = DATA.filter(s => s.ban === currentClass).sort(classSort === 'pct' ? byPct : byBanNum);
+  const male = list.filter(s => s.gender === '남').length, female = list.filter(s => s.gender === '여').length;
+  box.innerHTML = `
+    <div class="detail-header">
+      <h2>${currentClass}반 <span class="detail-sub">(${list.length}명${male + female ? ` · 남 ${male} · 여 ${female}` : ''})</span></h2>
+      <div class="sort-toggle">
+        <button data-csort="num" class="${classSort === 'num' ? 'active' : ''}">번호순</button>
+        <button data-csort="pct" class="${classSort === 'pct' ? 'active' : ''}">석차백분율순</button>
+      </div>
+    </div>
+    <div class="result-list">${list.map(s => rowHtml(s, {hideClass: true})).join('')}</div>`;
+  box.querySelectorAll('[data-csort]').forEach(b => b.addEventListener('click', () => { classSort = b.dataset.csort; renderClassDetail(); }));
+  bindRowEditButtons(box, list);
+
+  if(adminMode){
+    addArea.innerHTML = `<div class="add-form">
+      <h3>${currentClass}반에 학생 추가</h3>
+      <div class="add-form-row">
+        <input name="num" type="number" placeholder="번호" style="width:70px;">
+        <input name="name" placeholder="이름" style="width:90px;">
+        <select name="gender"><option value="남">남</option><option value="여">여</option></select>
+        <input name="pct" type="number" step="0.01" placeholder="석차백분율" style="width:100px;">
+        <input name="school" list="schoolList" placeholder="1희망 고등학교" style="width:150px;">
+        <button id="addStudentBtn">추가</button>
+      </div></div>`;
+    $('addStudentBtn').addEventListener('click', async () => {
+      const g = n => addArea.querySelector(`[name="${n}"]`).value.trim();
+      const pct = parseFloat(g('pct'));
+      const row = {ban: currentClass, num: parseInt(g('num')), name: g('name'), gender: g('gender'), pct: isNaN(pct) ? '' : pct, school: g('school') || '미제출'};
+      if(!row.num || !row.name){ alert('번호와 이름을 입력하세요.'); return; }
+      await sendUpdate('add', row);
+    });
+  } else {
+    addArea.innerHTML = '';
+  }
+}
+
+// ---------- 원서 결과 ----------
+let resClass = '', resStatus = '';
+const STATUS_LIST = [
+  {key: '', label: '전체'},
+  {key: 'done', label: '최종합격 확정'},
+  {key: 'wait', label: '원서 접수·결과 대기'},
+  {key: 'none', label: '원서 미접수'}
+];
+
+function renderResultTab(){
+  if(typeof initLedger==='function') initLedger();
+  const total = DATA.length;
+  const done = DATA.filter(s => statusOf(s) === 'done').length;
+  const wait = DATA.filter(s => statusOf(s) === 'wait').length;
+  const none = total - done - wait;
+  $('resultCards').innerHTML = `
+    <div class="stat-card"><div class="num">${total}</div><div class="label">전체 학생</div></div>
+    <div class="stat-card"><div class="num">${done}</div><div class="label">최종합격 확정</div></div>
+    <div class="stat-card"><div class="num">${wait}</div><div class="label">접수·결과 대기</div></div>
+    <div class="stat-card"><div class="num">${none}</div><div class="label">원서 미접수</div></div>`;
+
+  const classes = classNumbers();
+  if(resClass !== '' && !classes.includes(Number(resClass))) resClass = '';
+  $('resClassChips').innerHTML =
+    `<button class="school-chip ${resClass === '' ? 'active' : ''}" data-rc="">전체 <span class="cnt">${total}</span></button>` +
+    classes.map(c => `<button class="school-chip ${String(c) === String(resClass) ? 'active' : ''}" data-rc="${c}">${c}반 <span class="cnt">${DATA.filter(s => s.ban === c).length}</span></button>`).join('');
+  $('resClassChips').querySelectorAll('[data-rc]').forEach(b => b.addEventListener('click', () => { resClass = b.dataset.rc; renderResultTab(); }));
+
+  $('resStatusChips').innerHTML = STATUS_LIST.map(st => {
+    const n = st.key === '' ? total : DATA.filter(s => statusOf(s) === st.key).length;
+    return `<button class="school-chip ${st.key === resStatus ? 'active' : ''}" data-rs="${st.key}">${st.label} <span class="cnt">${n}</span></button>`;
+  }).join('');
+  $('resStatusChips').querySelectorAll('[data-rs]').forEach(b => b.addEventListener('click', () => { resStatus = b.dataset.rs; renderResultTab(); }));
+
+  const q = $('resultSearch').value.trim();
+  const list = DATA.filter(s =>
+    (resClass === '' || String(s.ban) === String(resClass)) &&
+    (resStatus === '' || statusOf(s) === resStatus) &&
+    (q === '' || s.name.includes(q))
+  ).sort(byBanNum);
+
+  const box = $('resultCardList');
+  if(list.length === 0){ box.innerHTML = '<div class="empty-msg">조건에 맞는 학생이 없습니다.</div>'; return; }
+  box.innerHTML = list.map(s => {
+    const cell = (label, school, result, note) => `<div class="rs-cell"><span class="flabel">${label}</span><span class="fval ${school ? '' : 'muted'}">${school ? esc(school) : '-'}${resBadge(result)}</span>${note ? `<span class="note-txt" style="margin:2px 0 0;align-self:flex-start">${esc(note)}</span>` : ''}</div>`;
+    const ok = statusOf(s) === 'done';
+    const editBtn = adminMode ? `<button class="edit-btn" data-editkey="${s.ban}-${s.num}">수정</button>` : '';
+    return `<div class="rs-card" data-rowkey="${s.ban}-${s.num}">
+      <div class="rs-head">
+        <div class="result-left"><span class="badge">${s.ban}반 ${s.num}번</span><span class="name">${esc(s.name)}</span>${genderTag(s.gender)}</div>
+        ${editBtn}
+      </div>
+      <div class="rs-grid">
+        ${cell('1희망', isUndecided(s.school) ? '' : s.school, '', s.note0)}
+        ${cell('1차 원서', s.apply1, s.result1, s.note1)}
+        ${cell('2차 원서', s.apply2 || (isPass(s.result1) ? '해당 없음' : ''), s.result2, s.note2)}
+        <div class="rs-cell final ${ok ? 'ok' : ''}"><span class="flabel">최종합격</span><span class="fval ${s.finalSchool ? '' : 'muted'}">${s.finalSchool ? esc(s.finalSchool) : '미확정'}${resBadge(s.finalResult)}</span></div>
+      </div>
+    </div>`;
+  }).join('');
+  bindRowEditButtons(box, list);
+}
+$('resultSearch').addEventListener('input', renderResultTab);
+
+// ---------- 통계 ----------
+const charts = {};
+function countBy(list, fn){ const m = {}; list.forEach(s => { const k = fn(s); m[k] = (m[k] || 0) + 1; }); return m; }
+function topEntries(m, n){ return Object.entries(m).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ko')).slice(0, n); }
+const JANGYU = ['대청고','율하고','수남고','삼문고','장유고'];
+const jangyuName = sch => { const n = normSchool(sch || ''); return JANGYU.find(j => n === j || n === '김해' + j) || null; };
+// 장유지역 통계에서 제외할 학생(반-번호), 예: ['1-25']
+const JANGYU_EXCLUDE = [];
+const jangyuExcluded = s => JANGYU_EXCLUDE.includes(s.ban + '-' + s.num);
+const CHART_CTX = {hopeSchoolChart: 'hope', applySchoolChart: 'apply'};
+const schLink = (name, ctx) => `<a href="#" class="sch-link" data-school="${esc(name)}" data-ctx="${ctx}" title="학생 명단 보기">${esc(name)}</a>`;
+const statCard = (num, label, small) => `<div class="stat-card"><div class="num ${small ? 'small' : ''}">${esc(num)}</div><div class="label">${label}</div></div>`;
+
+function drawBar(id, labels, values, color, horizontal){
+  const cv = $(id);
+  if(!cv) return;
+  if(charts[id]){ charts[id].destroy(); delete charts[id]; }
+  if(typeof Chart === 'undefined'){
+    cv.parentElement.innerHTML = '<div class="empty-msg">차트 라이브러리를 불러오지 못했습니다. (표와 숫자는 정상 표시됩니다)</div>';
+    return;
+  }
+  const catAxis = {grid: {display: false}, ticks: {font: {size: 12}, autoSkip: false}};
+  const valAxis = {beginAtZero: true, ticks: {precision: 0}, grid: {color: '#E7E0CC'}};
+  charts[id] = new Chart(cv.getContext('2d'), {
+    type: 'bar',
+    data: {labels: labels, datasets: [{data: values, backgroundColor: color, borderRadius: 4, maxBarThickness: horizontal ? 22 : 42}]},
+    options: {
+      indexAxis: horizontal ? 'y' : 'x', responsive: true, maintainAspectRatio: false,
+      onClick: (ev, els) => { const c = CHART_CTX[id]; if(c && els.length) showSchoolList(labels[els[0].index], c); },
+      onHover: (ev, els) => { if(CHART_CTX[id]) ev.native.target.style.cursor = els.length ? 'pointer' : 'default'; },
+      plugins: {legend: {display: false}},
+      scales: horizontal ? {x: valAxis, y: catAxis} : {x: catAxis, y: valAxis}
+    }
+  });
+}
+
+function renderStats(){
+  renderJangyu();
+  renderApplyCheck();
+  const total = DATA.length;
+  const answered = DATA.filter(s => !isUndecided(s.school));
+  const male = DATA.filter(s => s.gender === '남').length;
+  const female = DATA.filter(s => s.gender === '여').length;
+
+  // 희망학교 통계
+  const hopeTop = topEntries(countBy(answered, s => s.school), 10);
+  $('statCardsHope').innerHTML =
+    statCard(total, '전체 학생 수') + statCard(answered.length, '희망교 응답 인원') +
+    statCard(total - answered.length, '미정 · 미제출') + statCard(hopeTop.length ? hopeTop[0][0] : '-', '최다 희망 학교', true);
+
+  const typeCounts = countBy(DATA, typeOf);
+  const typeLabels = Object.keys(typeCounts).sort((a, b) => typeCounts[b] - typeCounts[a]);
+  drawBar('typeChart', typeLabels, typeLabels.map(l => typeCounts[l]), '#1B2A4A', false);
+  drawBar('hopeSchoolChart', hopeTop.map(e => e[0]), hopeTop.map(e => e[1]), '#B5842A', true);
+
+  const groups = {};
+  DATA.forEach(s => {
+    const g = groups[s.ban] = groups[s.ban] || {total: 0, m: 0, f: 0, ans: 0};
+    g.total++; if(s.gender === '남') g.m++; if(s.gender === '여') g.f++; if(!isUndecided(s.school)) g.ans++;
+  });
+  const rows = Object.entries(groups).sort((a, b) => a[0] - b[0]).map(([b, g]) => `<tr><td>${b}반</td><td class="num">${g.total}</td><td class="num">${g.m}</td><td class="num">${g.f}</td><td class="num">${g.ans}</td></tr>`);
+  rows.push(`<tr><td><b>전체</b></td><td class="num">${total}</td><td class="num">${male}</td><td class="num">${female}</td><td class="num">${answered.length}</td></tr>`);
+  document.querySelector('#classTableHope tbody').innerHTML = rows.join('');
+
+  // 합격한 학교 통계
+  const passed = DATA.filter(finalPassed);
+  const finalCounts = countBy(passed, s => s.finalSchool);
+  const finalEntries = Object.entries(finalCounts).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ko'));
+  $('statCardsFinal').innerHTML =
+    statCard(passed.length, '최종합격 확정 인원') + statCard(finalEntries.length, '최종합격 학교 수') +
+    statCard(finalEntries.length ? finalEntries[0][0] : '-', '최다 합격 학교', true);
+  $('statCardsFinal').classList.add('three');
+
+  drawBar('finalSchoolChart', finalEntries.slice(0, 10).map(e => e[0]), finalEntries.slice(0, 10).map(e => e[1]), '#2E7D5B', true);
+
+  // 유형별(특목고·마이스터고·특성화고·각종학교 및 기타·일반고) 묶음
+  const FCATS = [
+    {k:'sp', label:'특목고(과학고·외국어고·예술고)', short:'특목고'},
+    {k:'me', label:'마이스터고', short:'마이스터고'},
+    {k:'vo', label:'특성화고', short:'특성화고'},
+    {k:'et', label:'각종학교 및 기타', short:'각종학교·기타'},
+    {k:'ge', label:'일반고', short:'일반고'}
+  ];
+  const fcatOf = sch => { const k = catOf(sch); return k === 'jj' ? 'ge' : k; };
+  const gcount = (list, g) => list.filter(s => s.gender === g).length;
+  $('finalCatCards').innerHTML = FCATS.map(c => `<div class="fcat-card"><div class="n">${passed.filter(s => fcatOf(s.finalSchool) === c.k).length}명</div><div class="l">${c.short}</div></div>`).join('');
+  let ftb = '';
+  FCATS.forEach(c => {
+    const list = passed.filter(s => fcatOf(s.finalSchool) === c.k);
+    const ents = Object.entries(countBy(list, s => s.finalSchool)).sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0], 'ko'));
+    ftb += `<tr class="cat-row"><td>${c.label} · ${ents.length}개교</td><td class="num">${gcount(list, '남')}</td><td class="num">${gcount(list, '여')}</td><td class="num">${list.length}</td></tr>`;
+    if(!ents.length) ftb += '<tr><td class="indent" colspan="4" style="color:var(--ink-faint);">해당 없음</td></tr>';
+    ents.forEach(([sch, n]) => {
+      const sub = list.filter(s => s.finalSchool === sch);
+      ftb += `<tr><td class="indent">${schLink(sch, 'final')}${catOf(sch) === 'jj' ? ' <span style="font-size:11px;color:var(--ink-faint);">(장유지역 학교장전형교)</span>' : ''}</td><td class="num">${gcount(sub, '남')}</td><td class="num">${gcount(sub, '여')}</td><td class="num">${n}</td></tr>`;
+    });
+  });
+  const jjN = passed.filter(s => catOf(s.finalSchool) === 'jj').length;
+  if(passed.length){
+    if(jjN) ftb += `<tr><td class="indent" colspan="3" style="color:var(--ink-faint);">※ 일반고 중 장유지역 학교장전형교</td><td class="num">${jjN}</td></tr>`;
+    ftb += `<tr class="cat-total"><td>합계</td><td class="num">${gcount(passed, '남')}</td><td class="num">${gcount(passed, '여')}</td><td class="num">${passed.length}</td></tr>`;
+  }
+  document.querySelector('#finalSchoolTable tbody').innerHTML = passed.length ? ftb
+    : '<tr><td colspan="4" style="text-align:center;color:var(--ink-faint);">아직 최종합격이 확정된 학생이 없습니다.</td></tr>';
+
+  const fg = {};
+  DATA.forEach(s => { const g = fg[s.ban] = fg[s.ban] || {total: 0, pass: 0}; g.total++; if(finalPassed(s)) g.pass++; });
+  document.querySelector('#classTableFinal tbody').innerHTML = Object.entries(fg).sort((a, b) => a[0] - b[0])
+    .map(([b, g]) => `<tr><td>${b}반</td><td class="num">${g.total}</td><td class="num">${g.pass}</td></tr>`).join('');
+
+  // ---------- 원서 접수 통계 ----------
+  const hasApply = s => !!(s.apply1 || s.apply2);
+  const appStudents = DATA.filter(hasApply);
+  const a1 = DATA.filter(s => s.apply1), a2 = DATA.filter(s => s.apply2);
+  const isFail = v => /불합격/.test(String(v || ''));
+  // 접수 건 목록: {school, round, result}
+  const apps = [];
+  DATA.forEach(s => {
+    if(s.apply1) apps.push({school: s.apply1, round: 1, result: s.result1});
+    if(s.apply2) apps.push({school: s.apply2, round: 2, result: s.result2});
+  });
+  const appSchoolCount = countBy(apps, a => a.school);
+  const appEntriesAll = Object.entries(appSchoolCount).sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0], 'ko'));
+  $('statCardsApply').innerHTML =
+    statCard(appStudents.length + '명', '원서 접수 학생') + statCard(a1.length + '명', '1차 원서 접수') +
+    statCard(a2.length + '명', '2차 원서 접수') + statCard(appEntriesAll.length, '접수 학교 수');
+  $('statCardsApply').classList.remove('three');
+  drawBar('applySchoolChart', appEntriesAll.slice(0, 10).map(e => e[0]), appEntriesAll.slice(0, 10).map(e => e[1]), '#B98A2E', true);
+  $('applyCatCards').innerHTML = FCATS.map(c => {
+    const set = new Set(apps.filter(a => fcatOf(a.school) === c.k).map(a => a.school));
+    const stu = DATA.filter(s => (s.apply1 && fcatOf(s.apply1) === c.k) || (s.apply2 && fcatOf(s.apply2) === c.k)).length;
+    return `<div class="fcat-card"><div class="n">${stu}명</div><div class="l">${c.short}</div></div>`;
+  }).join('');
+  let atb = '';
+  FCATS.forEach(c => {
+    const list = apps.filter(a => fcatOf(a.school) === c.k);
+    const stu = DATA.filter(s => (s.apply1 && fcatOf(s.apply1) === c.k) || (s.apply2 && fcatOf(s.apply2) === c.k));
+    const ents = Object.entries(countBy(list, a => a.school)).sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0], 'ko'));
+    const row = (sub, name, isCat) => {
+      const n1 = sub.filter(a => a.round === 1).length, n2 = sub.filter(a => a.round === 2).length;
+      return `<td${isCat ? '' : ' class="indent"'}>${name}</td><td class="num">${n1}</td><td class="num">${n2}</td><td class="num">${sub.length}</td><td class="num">${sub.filter(a => isPass(a.result)).length}</td><td class="num">${sub.filter(a => isFail(a.result)).length}</td>`;
+    };
+    atb += `<tr class="cat-row">${row(list, c.label + ' · ' + ents.length + '개교 · 학생 ' + stu.length + '명', true)}</tr>`;
+    if(!ents.length) atb += '<tr><td class="indent" colspan="6" style="color:var(--ink-faint);">해당 없음</td></tr>';
+    ents.forEach(([sch]) => {
+      atb += `<tr>${row(list.filter(a => a.school === sch), schLink(sch, 'apply') + (catOf(sch) === 'jj' ? ' <span style="font-size:11px;color:var(--ink-faint);">(장유지역 학교장전형교)</span>' : ''), false)}</tr>`;
+    });
+  });
+  if(apps.length) atb += `<tr class="cat-total">${(() => { const n1 = apps.filter(a => a.round === 1).length, n2 = apps.filter(a => a.round === 2).length; return `<td>합계 (학생 ${appStudents.length}명)</td><td class="num">${n1}</td><td class="num">${n2}</td><td class="num">${apps.length}</td><td class="num">${apps.filter(a => isPass(a.result)).length}</td><td class="num">${apps.filter(a => isFail(a.result)).length}</td>`; })()}</tr>`;
+  document.querySelector('#applySchoolTable tbody').innerHTML = apps.length ? atb
+    : '<tr><td colspan="6" style="text-align:center;color:var(--ink-faint);">아직 원서를 접수한 학생이 없습니다.</td></tr>';
+  const ag = {};
+  DATA.forEach(s => { const g = ag[s.ban] = ag[s.ban] || {total: 0, r1: 0, r2: 0, any: 0}; g.total++; if(s.apply1) g.r1++; if(s.apply2) g.r2++; if(hasApply(s)) g.any++; });
+  document.querySelector('#classTableApply tbody').innerHTML = Object.entries(ag).sort((x, y) => x[0] - y[0])
+    .map(([b, g]) => `<tr><td>${b}반</td><td class="num">${g.total}</td><td class="num">${g.r1}</td><td class="num">${g.r2}</td><td class="num">${g.any}</td><td class="num">${g.total ? Math.round(g.any / g.total * 100) : 0}%</td></tr>`).join('');
+}
+
+if(loadCache()){ setStatus('저장된 데이터를 먼저 보여 줍니다 · 최신 데이터 확인 중…', ''); renderAll(); loadData(true); }
+else loadData(false);
+setInterval(() => { if(!adminMode) loadData(true); }, 5 * 60 * 1000);   // 5분마다 자동 새로고침 (관리자 모드에서는 쉬어요)
+
+// ---------- 원서발급대장 출력 ----------
+// 발급일: 2027학년도 경남 고등학교 입학전형 일정(18쪽) 기준.
+// 원서접수 기간의 마지막 평일 바로 전 평일(주말 제외)을 발급일로 씁니다. 예) 과학고 8.24~8.27 → 8.26
+const ISSUE_GROUPS = [
+  {range:['2026-07-13','2026-07-17'], schools:['공군항공과학고']},
+  {range:['2026-10-19','2026-10-22'], schools:['거제공고','삼천포공고','한국나노마이스터고','부산기계공고','부산기계공업고','부산해사고','현대공고','현대공업고','현대공업고등학교(마이스터고)','한국국제통상마이스터고','한국반도체마이스터고']},   // 마이스터고(경남·부산·울산·경북 모두 10.22 마감)
+  {range:['2026-08-24','2026-08-27'], schools:['창원과학고','경남과학고','경남체육고']},
+  {range:['2026-10-12','2026-10-15'], schools:['경남예술고']},
+  {range:['2026-11-20','2026-11-24'], schools:['거제여자상업고','거창승강기고','경남간호고','경남관광고','경남로봇고','경남산업고','경남자동차고','경진고','김해생명과학고','김해한일여고','김해한일고','남해정보산업고','마산공고','밀성제일고','사천여고','선명여고','신반정보고','진영제일고','진주기계공고','한국과학기술고','창녕슈퍼텍고','창원공업고','창원공고','창원기계공고','초계고','한일여고','함양제일고','양산인공지능고','삼가고','창녕여고']},   // 특정분야 인재양성 특성화고(특별전형)
+  {range:['2026-11-27','2026-12-01'], schools:['경남자영고','경남정보고','경남항공고','경남해양과학고','김해건설공고','김해건설공업고','태봉고','간디고','지리산고','합천평화고','거창연극고','경남고성음악고','고성음악고','김해금곡고','남해보물섬고','밀양영화고','경남전자고']},   // 일반전형(전국모집·체험위주 특성화고, 각종학교, 고등기술학교)
+  {range:['2026-12-10','2026-12-14'], schools:['김해외고','경남외고']}                                       // 후기 외국어고
+];
+const ISSUE_LATE = ['2026-12-10','2026-12-14'];                                                      // 후기 일반고(평준화·비평준화, 장유지역 학교장전형교 포함)
+const OTHER_SIDO = /^(서울|부산|대구|인천|광주|대전|울산|세종|경기|강원|충북|충남|전북|전남|경북|제주|한국반도체|한국항공|현대)/;   // 타 시도 학교는 일정이 달라 비워 둠
+function issueFrom(range){
+  const d = new Date(range[1] + 'T00:00:00'), st = new Date(range[0] + 'T00:00:00');
+  const prevWeekday = x => { do { x.setDate(x.getDate() - 1); } while(x.getDay() === 0 || x.getDay() === 6); return x; };
+  while(d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() - 1);   // 마지막 날이 주말이면 직전 평일
+  prevWeekday(d);
+  if(d < st) return range[0].split('-').map(Number);
+  return [d.getFullYear(), d.getMonth() + 1, d.getDate()];
+}
+const fmtIssue = a => a[0] + '. ' + a[1] + '. ' + a[2] + '.';
+const ISSUE_MAP = {};
+ISSUE_GROUPS.forEach(g => g.schools.forEach(n => { ISSUE_MAP[normSchool(n)] = fmtIssue(issueFrom(g.range)); }));
+// 타 시도·일정표에 없는 학교: 직접 정한 발급일
+const ISSUE_FIXED = {'부산예고':[2026,10,21], '부산예술고':[2026,10,21], '충남예고':[2026,10,21], '충남예술고':[2026,10,21],
+  '대구과학고':[2026,5,19], '부산영상예술고':[2026,11,24], '경북항공고':[2026,11,9], '부산항공고':[2026,11,30], '한국항공고':[2026,11,30]};
+Object.keys(ISSUE_FIXED).forEach(n => { ISSUE_MAP[normSchool(n)] = fmtIssue(ISSUE_FIXED[n]); });
+function issueDateOf(school){
+  if(!school) return '';
+  const n = normSchool(school);
+  if(ISSUE_MAP[n]) return ISSUE_MAP[n];
+  if(OTHER_SIDO.test(n)) return '';
+  const k = catOf(school);
+  if(k === 'ge' || k === 'jj') return fmtIssue(issueFrom(ISSUE_LATE));
+  return '';                              // 일정표에 없는 학교는 직접 입력
+}
+function ledgerHTML(ban){
+  const rows = DATA.filter(s => String(s.ban) === String(ban)).sort((a,b) => a.num - b.num);
+  const body = rows.map(s => `<tr><td>${s.num}</td><td>${esc(s.name)}</td>
+    <td class="sch">${esc(s.apply1||'')}</td><td>${issueDateOf(s.apply1)}</td><td>${esc(s.result1||'')}</td>
+    <td class="sch">${esc(s.apply2||'')}</td><td>${issueDateOf(s.apply2)}</td><td>${esc(s.result2||'')}</td><td></td></tr>`).join('');
+  return `<section class="lg-page">
+    <div class="lg-top"><div class="lg-title">2027학년도 고등학교 입학전형 원서 발급 대장<small>관동중학교 3학년 ${ban}반</small></div>
+      <table class="lg-sign"><tr><th>담임</th><th>부장</th><th>교감</th><th>교장</th></tr><tr><td></td><td></td><td></td><td></td></tr></table></div>
+    <table class="lg-tbl"><colgroup><col style="width:9mm"><col style="width:16mm"><col style="width:31mm"><col style="width:24mm"><col style="width:13mm"><col style="width:31mm"><col style="width:24mm"><col style="width:13mm"><col style="width:16mm"></colgroup>
+      <thead><tr><th rowspan="2">번호</th><th rowspan="2">성명</th><th colspan="3">1차 원서</th><th colspan="3">2차 원서</th><th rowspan="2">담임 확인</th></tr>
+      <tr><th>접수학교</th><th>발급일</th><th>합격</th><th>접수학교</th><th>발급일</th><th>합격</th></tr></thead><tbody>${body}</tbody></table></section>`;
+}
+function initLedger(){
+  const sel = $('ledgerClass'); if(!sel) return;
+  const bans = [...new Set(DATA.map(s => s.ban))].sort((a,b) => a - b);
+  const cur = sel.value;
+  sel.innerHTML = '<option value="all">전체 학급 (반별로 한 장씩)</option>' + bans.map(b => `<option value="${b}">${b}반</option>`).join('');
+  if(cur) sel.value = cur;
+}
+$('ledgerPrint').addEventListener('click', () => {
+  const v = $('ledgerClass').value;
+  const bans = v === 'all' ? [...new Set(DATA.map(s => s.ban))].sort((a,b) => a - b) : [v];
+  let root = $('ledgerRoot');
+  if(!root){ root = document.createElement('div'); root.id = 'ledgerRoot'; document.body.appendChild(root); }
+  root.innerHTML = bans.map(ledgerHTML).join('');
+  document.body.classList.add('printing-ledger');
+  setTimeout(() => { window.print(); }, 50);
+});
+window.addEventListener('afterprint', () => document.body.classList.remove('printing-ledger'));
+
+// ---------- 원서발급대장 엑셀 저장 (학급별 시트, 결재란 포함) ----------
+function ledgerXlsx(){
+  if(typeof ExcelJS === 'undefined'){ alert('엑셀 라이브러리를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.'); return; }
+  const v = $('ledgerClass').value;
+  const bans = v === 'all' ? [...new Set(DATA.map(s => s.ban))].sort((a,b) => a - b) : [v];
+  const wb = new ExcelJS.Workbook();
+  const SPANS = [2,3,6,4,2,6,4,2,3], NC = SPANS.reduce((a,b) => a+b, 0);
+  const thin = {style:'thin', color:{argb:'FF000000'}}, BR = {top:thin,left:thin,bottom:thin,right:thin};
+  const CEN = {horizontal:'center', vertical:'middle', wrapText:true};
+  const HF = {type:'pattern', pattern:'solid', fgColor:{argb:'FFE7E2D3'}};
+  const FN = bold => ({name:'맑은 고딕', size:10, bold:!!bold});
+  const colL = n => ExcelJS.Workbook ? (function(n){ let s=''; while(n>0){ const m=(n-1)%26; s=String.fromCharCode(65+m)+s; n=Math.floor((n-1)/26);} return s; })(n) : '';
+  bans.forEach(ban => {
+    const ws = wb.addWorksheet(ban + '반');
+    for(let c=1;c<=NC;c++) ws.getColumn(c).width = 4.6;
+    const box = (r1,c1,r2,c2,val,bold,fill) => {
+      ws.mergeCells(r1,c1,r2,c2);
+      for(let r=r1;r<=r2;r++) for(let c=c1;c<=c2;c++){ const cell = ws.getCell(r,c); cell.border = BR; if(fill) cell.fill = fill; }
+      const x = ws.getCell(r1,c1); x.value = val == null ? '' : val; x.font = FN(bold); x.alignment = CEN;
+    };
+    ws.mergeCells(1,1,2,NC-16);
+    const t = ws.getCell(1,1); t.value = '2027학년도 고등학교 입학전형 원서 발급 대장\n관동중학교 3학년 ' + ban + '반';
+    t.font = {name:'맑은 고딕', size:14, bold:true}; t.alignment = CEN;
+    const c0 = NC-16+1;
+    ['담임','부장','교감','교장'].forEach((nm,i) => { box(1,c0+i*4,1,c0+i*4+3,nm,true,HF); box(2,c0+i*4,2,c0+i*4+3,''); });
+    ws.getRow(1).height = 20; ws.getRow(2).height = 60; ws.getRow(3).height = 8;
+    const pos = []; let col = 1; SPANS.forEach(sp => { pos.push(col); col += sp; });
+    box(4,pos[0],5,pos[0]+1,'번호',true,HF); box(4,pos[1],5,pos[1]+2,'성명',true,HF);
+    box(4,pos[2],4,pos[4]+SPANS[4]-1,'1차 원서',true,HF); box(4,pos[5],4,pos[7]+SPANS[7]-1,'2차 원서',true,HF);
+    [2,3,4,5,6,7].forEach((p,i) => box(5,pos[p],5,pos[p]+SPANS[p]-1,['접수학교','발급일','합격여부'][i%3],true,HF));
+    box(4,pos[8],5,pos[8]+SPANS[8]-1,'담임 확인',true,HF);
+    let r = 6;
+    DATA.filter(s => String(s.ban) === String(ban)).sort((a,b) => a.num - b.num).forEach(s => {
+      const vals = [s.num, s.name, s.apply1||'', issueDateOf(s.apply1), s.result1||'', s.apply2||'', issueDateOf(s.apply2), s.result2||'', ''];
+      vals.forEach((val,i) => box(r,pos[i],r,pos[i]+SPANS[i]-1,val,false));
+      ws.getRow(r).height = 27; r++;
+    });
+    ws.pageSetup = {orientation:'portrait', paperSize:9, fitToPage:true, fitToWidth:1, fitToHeight:1, horizontalCentered:true,
+      margins:{left:.4,right:.4,top:.6,bottom:.6,header:.3,footer:.3}, printTitlesRow:'4:5'};
+  });
+  wb.xlsx.writeBuffer().then(buf => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([buf], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+    a.download = '2027_고입_원서발급대장' + (v === 'all' ? '_학급별' : '_' + v + '반') + '.xlsx';
+    document.body.appendChild(a); a.click(); a.remove();
+  });
+}
+$('ledgerXlsx').addEventListener('click', ledgerXlsx);
+
+// ---------- 장유지역 통계 ----------
+function renderJangyu(){
+  if(!$('jangyuList')) return;
+  const rows = [];   // 학생·학교 단위(같은 학교에 1·2차 모두 접수하면 한 줄)
+  const skipped = DATA.filter(s => jangyuExcluded(s) && (jangyuName(s.apply1) || jangyuName(s.apply2)));
+  DATA.forEach(s => {
+    if(jangyuExcluded(s)) return;
+    const m = new Map();
+    [[1, s.apply1, s.result1], [2, s.apply2, s.result2]].forEach(([r, sch, res]) => {
+      const j = jangyuName(sch); if(!j) return;
+      if(!m.has(j)) m.set(j, {s, school: j, rounds: [], result: ''});
+      const e = m.get(j); e.rounds.push(r + '차'); if(res) e.result = res;
+    });
+    m.forEach(e => rows.push(e));
+  });
+  const stu = new Set(rows.map(e => e.s.ban + '-' + e.s.num)), uniq = {};
+  rows.forEach(e => { uniq[e.s.ban + '-' + e.s.num] = e.s; });
+  const withPct = [...stu].map(k => uniq[k].pct).filter(p => p !== null);
+  const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+  const med = a => { if(!a.length) return null; const b = [...a].sort((x, y) => x - y), h = b.length >> 1; return b.length % 2 ? b[h] : (b[h - 1] + b[h]) / 2; };
+  const f1 = v => v === null ? '-' : (Math.round(v * 100) / 100).toFixed(2);
+  $('jangyuExcludeNote').textContent = skipped.length ? '※ 특수교육대상자 제외: ' + skipped.map(x => x.ban + '반 ' + x.name + ' (' + (jangyuName(x.apply1) || jangyuName(x.apply2)) + ' 접수)').join(', ') : '';
+  $('statCardsJangyu').innerHTML = statCard(stu.size + '명', '장유지역 원서 접수 학생') +
+    JANGYU.map(j => statCard(rows.filter(e => e.school === j).length + '명', j + ' 접수')).join('');
+  $('statCardsJangyu').classList.add('three');
+  document.querySelector('#jangyuSummaryTable tbody').innerHTML = JANGYU.map(j => {
+    const l = rows.filter(e => e.school === j), p = l.filter(e => e.s.pct !== null).map(e => e.s.pct);
+    return `<tr><td>${schLink(j, 'jangyu')}</td><td class="num">${l.length}</td><td class="num">${l.filter(e => e.s.gender === '남').length}</td><td class="num">${l.filter(e => e.s.gender === '여').length}</td><td class="num">${f1(avg(p))}</td><td class="num">${f1(med(p))}</td><td class="num">${p.length ? f1(Math.min(...p)) : '-'}</td><td class="num">${p.length ? f1(Math.max(...p)) : '-'}</td></tr>`;
+  }).join('') + `<tr class="cat-total"><td>합계 (중복 제외)</td><td class="num">${stu.size}</td><td class="num">${[...stu].filter(k => uniq[k].gender === '남').length}</td><td class="num">${[...stu].filter(k => uniq[k].gender === '여').length}</td><td class="num">${f1(avg(withPct))}</td><td class="num">${f1(med(withPct))}</td><td class="num">${withPct.length ? f1(Math.min(...withPct)) : '-'}</td><td class="num">${withPct.length ? f1(Math.max(...withPct)) : '-'}</td></tr>`;
+  const sel = $('jangyuSchool'), cur = sel.value || 'all';
+  sel.innerHTML = '<option value="all">장유지역 전체 (5개교)</option>' + JANGYU.map(j => `<option value="${j}">${j}</option>`).join('');
+  sel.value = cur;
+  const sortV = $('jangyuSort').value;
+  let list = rows.filter(e => sel.value === 'all' || e.school === sel.value);
+  const pv = (e, d) => e.s.pct === null ? d : e.s.pct;
+  list.sort((a, b) => sortV === 'pctAsc' ? pv(a, 999) - pv(b, 999) || a.s.ban - b.s.ban || a.s.num - b.s.num
+    : sortV === 'pctDesc' ? pv(b, -1) - pv(a, -1) || a.s.ban - b.s.ban || a.s.num - b.s.num
+    : a.s.ban - b.s.ban || a.s.num - b.s.num || JANGYU.indexOf(a.school) - JANGYU.indexOf(b.school));
+  $('jangyuCount').textContent = list.length + '건 (학생 ' + new Set(list.map(e => e.s.ban + '-' + e.s.num)).size + '명)';
+  document.querySelector('#jangyuList tbody').innerHTML = list.length ? list.map((e, i) =>
+    `<tr><td class="num">${i + 1}</td><td>${schLink(e.school, 'jangyu')}</td><td class="num">${e.s.ban}</td><td class="num">${e.s.num}</td><td>${esc(e.s.name)}</td><td>${esc(e.s.gender)}</td><td class="num">${f1(e.s.pct)}</td><td>${e.rounds.join('·')}</td><td>${e.result ? esc(e.result) : '<span style="color:var(--ink-faint);">-</span>'}</td></tr>`).join('')
+    : '<tr><td colspan="9" style="text-align:center;color:var(--ink-faint);">아직 장유지역 고등학교에 원서를 접수한 학생이 없습니다.</td></tr>';
+}
+$('jangyuSchool').addEventListener('change', renderJangyu);
+$('jangyuSort').addEventListener('change', renderJangyu);
+
+// ---------- 원서 미접수 확인 ----------
+function renderApplyCheck(){
+  if(!$('applyCheckTable')) return;
+  const rows = [];
+  DATA.forEach(s => {
+    if(finalPassed(s)) return;
+    if(!s.apply1 && !s.apply2 && !s.finalSchool) rows.push({s, kind: 'none'});
+    else if(s.apply1 && isFail(s.result1) && !s.apply2) rows.push({s, kind: 'need2'});
+  });
+  const nNone = rows.filter(r => r.kind === 'none').length, nNeed = rows.filter(r => r.kind === 'need2').length;
+  $('applyCheckCards').innerHTML = statCard(nNone + '명', '원서 미접수 (1·2차 모두 없음)') + statCard(nNeed + '명', '1차 불합격 · 2차 원서 미접수') + statCard((nNone + nNeed) + '명', '확인 필요 합계');
+  const sel = $('applyCheckClass'), cur = sel.value || 'all';
+  const bans = [...new Set(DATA.map(s => s.ban))].sort((a, b) => a - b);
+  sel.innerHTML = '<option value="all">전체 학급</option>' + bans.map(b => `<option value="${b}">${b}반 (${rows.filter(r => r.s.ban === b).length}명)</option>`).join('');
+  sel.value = cur;
+  const list = rows.filter(r => sel.value === 'all' || String(r.s.ban) === sel.value).sort((a, b) => a.s.ban - b.s.ban || a.s.num - b.s.num);
+  $('applyCheckCount').textContent = list.length + '명';
+  const pf = v => v === null ? '-' : (Math.round(v * 100) / 100).toFixed(2);
+  document.querySelector('#applyCheckTable tbody').innerHTML = list.length ? list.map(r => {
+    const s = r.s;
+    return `<tr><td>${r.kind === 'none' ? '<span style="color:var(--rust,#A33B2A);font-weight:700;">미접수</span>' : '<span style="color:var(--rust,#A33B2A);font-weight:700;">2차 필요</span>'}</td><td class="num">${s.ban}</td><td class="num">${s.num}</td><td>${esc(s.name)}</td><td>${esc(s.gender)}</td><td class="num">${pf(s.pct)}</td><td>${esc(s.school || '-')}</td><td>${s.apply1 ? esc(s.apply1) + (s.result1 ? ' · ' + esc(s.result1) : '') : '-'}</td></tr>`;
+  }).join('') : '<tr><td colspan="8" style="text-align:center;color:var(--ok,#2F6B3F);">확인이 필요한 학생이 없습니다. 모든 학생이 원서를 접수했습니다.</td></tr>';
+}
+$('applyCheckClass').addEventListener('change', renderApplyCheck);
+
+// ---------- 학교 이름 클릭 → 학생 명단 ----------
+const skey = n => normSchool(n || '').replace(/^김해(?=(대청|율하|수남|삼문|장유)고)/, '');
+const CTX_LABEL = {jangyu: '장유지역 원서 접수 학생 (1·2차 기준)', hope: '희망 학생 (1희망 기준)', apply: '원서 접수 학생 (1·2차 기준)', final: '최종합격 학생'};
+let schoolView = {school: '', ctx: 'apply'};
+function schoolRows(school, ctx){
+  const k = skey(school), out = [];
+  DATA.forEach(s => {
+    if(ctx === 'jangyu' && jangyuExcluded(s)) return;
+    if(ctx === 'hope'){
+      if(skey(s.school) !== k) return;
+      const ap = [s.apply1 ? '1차 ' + s.apply1 + (s.result1 ? '(' + s.result1 + ')' : '') : '', s.apply2 ? '2차 ' + s.apply2 + (s.result2 ? '(' + s.result2 + ')' : '') : ''].filter(Boolean).join(' / ');
+      out.push({s, detail: ap || '원서 미접수'});
+    }else if(ctx === 'final'){
+      if(!finalPassed(s) || skey(s.finalSchool) !== k) return;
+      out.push({s, detail: '최종합격' + (s.note0 || s.note1 || s.note2 ? ' · ' + (s.note2 || s.note1 || s.note0) : '')});
+    }else{
+      const d = [];
+      if(s.apply1 && skey(s.apply1) === k) d.push('1차' + (s.result1 ? '(' + s.result1 + ')' : ''));
+      if(s.apply2 && skey(s.apply2) === k) d.push('2차' + (s.result2 ? '(' + s.result2 + ')' : ''));
+      if(d.length) out.push({s, detail: d.join(' · ') + (s.note1 && s.apply1 && skey(s.apply1) === k ? ' · ' + s.note1 : '') });
+    }
+  });
+  return out;
+}
+function renderSchoolModal(){
+  const m = $('schoolModal'); if(!m) return;
+  const sortV = $('smSort').value;
+  const list = schoolRows(schoolView.school, schoolView.ctx);
+  const pv = (e, d) => e.s.pct === null ? d : e.s.pct;
+  list.sort((a, b) => sortV === 'pctAsc' ? pv(a, 999) - pv(b, 999) || a.s.ban - b.s.ban || a.s.num - b.s.num
+    : sortV === 'pctDesc' ? pv(b, -1) - pv(a, -1) || a.s.ban - b.s.ban || a.s.num - b.s.num
+    : a.s.ban - b.s.ban || a.s.num - b.s.num);
+  const withP = list.filter(e => e.s.pct !== null).map(e => e.s.pct);
+  const avg = withP.length ? (withP.reduce((x, y) => x + y, 0) / withP.length).toFixed(2) : '-';
+  $('smTitle').textContent = schoolView.school;
+  $('smSub').textContent = CTX_LABEL[schoolView.ctx] + ' · ' + list.length + '명' + (withP.length ? ' · 평균 석차백분율 ' + avg : '');
+  $('smBody').innerHTML = list.length ? list.map((e, i) => `<tr><td class="num">${i + 1}</td><td class="num">${e.s.ban}</td><td class="num">${e.s.num}</td><td>${esc(e.s.name)}</td><td>${esc(e.s.gender)}</td><td class="num">${e.s.pct === null ? '-' : (Math.round(e.s.pct * 100) / 100).toFixed(2)}</td><td>${esc(e.detail)}</td></tr>`).join('')
+    : '<tr><td colspan="7" style="text-align:center;color:var(--ink-faint);">해당 학생이 없습니다.</td></tr>';
+}
+function showSchoolList(school, ctx){
+  schoolView = {school, ctx};
+  let m = $('schoolModal');
+  if(!m){
+    m = document.createElement('div'); m.id = 'schoolModal';
+    m.innerHTML = `<div class="sm-card" role="dialog" aria-modal="true"><div class="sm-head"><div><h3 id="smTitle"></h3><div class="bsub" id="smSub" style="margin:2px 0 0;"></div></div><button type="button" class="sm-close" id="smClose">닫기</button></div>
+      <div class="ledger-bar"><select id="smSort"><option value="ban">학급별 (반 · 번호순)</option><option value="pctAsc">성적별 (우수한 순)</option><option value="pctDesc">성적별 (낮은 순)</option></select></div>
+      <table class="simple"><thead><tr><th class="num">순</th><th class="num">반</th><th class="num">번호</th><th>이름</th><th>성별</th><th class="num">석차백분율</th><th>상세</th></tr></thead><tbody id="smBody"></tbody></table></div>`;
+    document.body.appendChild(m);
+    $('smClose').addEventListener('click', () => m.classList.remove('open'));
+    m.addEventListener('click', e => { if(e.target === m) m.classList.remove('open'); });
+    $('smSort').addEventListener('change', renderSchoolModal);
+    document.addEventListener('keydown', e => { if(e.key === 'Escape') m.classList.remove('open'); });
+  }
+  renderSchoolModal();
+  m.classList.add('open');
+}
+document.addEventListener('click', e => {
+  const a = e.target.closest && e.target.closest('a.sch-link');
+  if(!a) return;
+  e.preventDefault();
+  showSchoolList(a.dataset.school, a.dataset.ctx);
+});
+</script>
+</body>
+</html>

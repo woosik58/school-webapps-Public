@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>관동중 웹앱 모음 체험판</title>
+<meta name="claude:search" content="학교에서 쓰는 웹앱들을 지어낸 예시 데이터로 직접 눌러 볼 수 있게 모은 체험판 포털입니다. 체육대회, 스포츠클럽 리그전, 고입 진학 조회, 학생 호출 같은 앱을 카드로 보여 주고, 검색과 분류로 찾아 바로 열어 보고, 우리 학교에서 쓸 수 있는 템플릿 파일을 내려받을 수 있습니다. 파란 하늘 아래 학교 건물 그림이 있는 밝은 화면입니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0f1a2e);--ink:light-dark(#14213d,#eef2f8);--sub:light-dark(#4b5876,#a9b6cc);
+--sky:light-dark(#1f5fd1,#163a7a);--sky2:light-dark(#5aa2f5,#1f4f9e);--card:light-dark(#f3f6fb,#17243d);--line:light-dark(#dde4ef,#2a3a58);
+--acc:#ffc72c;--accink:#14213d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Gothic A1","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;overflow-x:clip;word-break:keep-all}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:linear-gradient(180deg,var(--sky),var(--sky2));color:#fff;padding-bottom:0}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:24px;align-items:end}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.05;margin:0 0 12px;font-weight:800}
+.lead{font-size:17px;margin:0 0 22px;max-width:34em;opacity:.95}
+.tools{display:flex;flex-wrap:wrap;gap:10px;padding-bottom:28px}
+input#q{flex:1 1 220px;font:inherit;font-size:16px;height:48px;padding:0 16px;border-radius:12px;border:0;background:#fff;color:#14213d}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+button{font:inherit;cursor:pointer}
+.chip{height:44px;padding:0 16px;border-radius:22px;border:2px solid rgba(255,255,255,.7);background:transparent;color:#fff;font-weight:600}
+.chip[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--accink)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+svg.school{width:100%;height:auto;display:block}
+main .wrap{display:grid;gap:36px}
+h2{font-size:22px;margin:0 0 4px}
+.sec p{margin:0 0 16px;color:var(--sub)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:16px}
+.app{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:10px}
+.top{display:flex;gap:12px;align-items:center}
+.ic{flex:none;width:46px;height:46px;border-radius:12px;display:grid;place-items:center;color:#fff}
+.ic svg{width:26px;height:26px}
+.app h3{margin:0;font-size:18px;line-height:1.25}
+.who{font-size:13px;color:var(--sub)}
+.app .d{margin:0;font-size:15px;color:var(--sub);flex:1}
+.act{display:flex;gap:8px;flex-wrap:wrap}
+.act a,.act button{height:44px;display:inline-flex;align-items:center;justify-content:center;padding:0 14px;border-radius:10px;font-weight:600;font-size:15px;text-decoration:none;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.act a.go{background:var(--sky);border-color:var(--sky);color:#fff;flex:1}
+.empty{color:var(--sub);padding:20px 0}
+.how{background:var(--card);border-top:1px solid var(--line)}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:20px;margin-top:16px}
+.steps div{border-left:4px solid var(--acc);padding-left:14px}
+.steps b{display:block;font-size:17px;margin-bottom:4px}
+.steps span{color:var(--sub);font-size:15px}
+footer{font-size:13px;color:var(--sub);padding-block:20px}
+dialog{border:0;border-radius:18px;padding:24px;max-width:min(92vw,380px);background:#fff;color:#14213d;text-align:center}
+dialog::backdrop{background:rgba(10,20,40,.6)}
+#qr{display:grid;place-items:center;margin:14px auto;min-height:240px}
+#qr img,#qr canvas{width:240px!important;height:240px!important}
+#qurl{font-size:13px;word-break:break-all;color:#4b5876}
+dialog button{height:44px;padding:0 20px;border-radius:10px;border:0;background:#1f5fd1;color:#fff;font-weight:600;margin:4px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#14213d;color:#fff;padding:10px 18px;border-radius:10px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.on{opacity:1}
+@media(max-width:720px){.hero{grid-template-columns:minmax(0,1fr)}.art{order:-1;max-width:460px}}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+</head>
+<body>
+<header class="band">
+ <div class="wrap hero">
+  <div>
+   <h1>관동중 웹앱 모음 <span style="display:inline-block;font-size:.45em;vertical-align:middle;background:var(--acc);color:var(--accink);padding:4px 12px;border-radius:20px">체험판</span></h1>
+   <p class="lead">학교에서 만들어 쓰는 웹앱을 직접 눌러 볼 수 있습니다. 학생 이름, 성적, 점수는 모두 지어낸 예시라서 실제 개인정보는 하나도 없습니다. 관리자 비밀번호는 모두 0000입니다.</p>
+   <p style="margin:0 0 18px"><a href="download/전체-웹앱-템플릿.zip" download style="display:inline-flex;align-items:center;height:48px;padding:0 20px;border-radius:12px;background:#ffc72c;color:#14213d;font-weight:800;text-decoration:none">전체 템플릿 한 번에 받기 (zip)</a></p>
+   <div class="tools">
+    <input id="q" type="search" placeholder="앱 이름으로 찾기" aria-label="앱 검색">
+    <div class="chips" id="chips"></div>
+   </div>
+  </div>
+  <div class="art">
+   <svg class="school" viewBox="0 0 520 300" role="img" aria-label="학교 건물 그림">
+    <circle cx="455" cy="55" r="30" fill="#ffd45c"/>
+    <ellipse cx="90" cy="60" rx="46" ry="16" fill="#fff" opacity=".55"/>
+    <ellipse cx="300" cy="38" rx="38" ry="12" fill="#fff" opacity=".45"/>
+    <rect x="0" y="262" width="520" height="38" fill="#c9773f"/>
+    <path d="M0 262h520v6H0z" fill="#e08c4d"/>
+    <path d="M30 300c40-14 80-14 120 0M370 300c40-14 80-14 120 0" stroke="#fff" stroke-width="3" fill="none" opacity=".7"/>
+    <rect x="60" y="120" width="400" height="142" fill="#f4efe6"/>
+    <rect x="400" y="120" width="60" height="142" fill="#e4dccd"/>
+    <rect x="52" y="110" width="416" height="14" rx="3" fill="#2b3a67"/>
+    <rect x="215" y="62" width="90" height="200" fill="#fbf8f2"/>
+    <rect x="280" y="62" width="25" height="200" fill="#e9e1d3"/>
+    <path d="M207 66l53-30 53 30z" fill="#2b3a67"/>
+    <circle cx="260" cy="92" r="16" fill="#fff" stroke="#2b3a67" stroke-width="4"/>
+    <path d="M260 82v10l7 5" stroke="#2b3a67" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <rect x="236" y="200" width="48" height="62" rx="4" fill="#1f5fd1"/>
+    <path d="M260 200v62" stroke="#fff" stroke-width="2"/>
+    <g fill="#8ec5ff" stroke="#2b3a67" stroke-width="3">
+     <rect x="82" y="142" width="34" height="34" rx="3"/><rect x="132" y="142" width="34" height="34" rx="3"/><rect x="354" y="142" width="34" height="34" rx="3"/><rect x="404" y="142" width="34" height="34" rx="3"/>
+     <rect x="82" y="200" width="34" height="34" rx="3"/><rect x="132" y="200" width="34" height="34" rx="3"/><rect x="354" y="200" width="34" height="34" rx="3"/><rect x="404" y="200" width="34" height="34" rx="3"/>
+     <rect x="240" y="130" width="40" height="40" rx="3"/>
+    </g>
+    <path d="M260 36V8" stroke="#2b3a67" stroke-width="3"/>
+    <path d="M261 9h26l-6 8 6 8h-26z" fill="#ffc72c"/>
+    <circle cx="30" cy="236" r="26" fill="#3f9a5a"/><rect x="27" y="250" width="6" height="14" fill="#7a4b2a"/>
+    <circle cx="492" cy="232" r="30" fill="#3f9a5a"/><rect x="489" y="248" width="6" height="16" fill="#7a4b2a"/>
+    <g fill="#ffc72c" stroke="#2b3a67" stroke-width="2">
+     <rect x="120" y="270" width="18" height="14" rx="2"/><rect x="362" y="270" width="18" height="14" rx="2"/>
+    </g>
+   </svg>
+  </div>
+ </div>
+</header>
+
+<main class="band"><div class="wrap" id="list"></div></main>
+
+<section class="how band">
+ <div class="wrap">
+  <h2>체험판은 이렇게 돌아갑니다</h2>
+  <div class="steps">
+   <div><b>예시 데이터만</b><span>실제 서버(구글 시트·Firebase)에는 연결하지 않습니다. 화면에 나오는 이름과 숫자는 모두 지어낸 것입니다.</span></div>
+   <div><b>마음껏 고쳐 보기</b><span>관리자 비밀번호 0000으로 들어가 결과를 입력하고 고쳐 보세요. 바뀐 내용은 내 브라우저에만 남습니다.</span></div>
+   <div><b>우리 학교에서 쓰기</b><span>"사용법"에서 화면별 사용법과 설치 순서를 먼저 읽고, "템플릿 받기"로 받은 zip 안의 사용설명서.html을 따라 구글 시트나 Firebase를 연결하고 GitHub Pages에 올리면 됩니다. 학생 이름은 시트에만 둡니다.</span></div>
+   <div><b>처음으로 되돌리기</b><span>앱 아래 노란 막대의 "예시 데이터 처음으로"를 누르면 처음 상태로 돌아갑니다.</span></div>
+  </div>
+ </div>
+</section>
+<footer class="band"><div class="wrap">체험판입니다. 실제 학생·학부모 정보는 들어 있지 않습니다.</div></footer>
+
+<dialog id="dlg" aria-labelledby="qt">
+ <h3 id="qt" style="margin:0"></h3>
+ <div id="qr"></div>
+ <div id="qurl"></div>
+ <div style="margin-top:14px"><button id="qcopy" type="button">링크 복사</button><button id="qclose" type="button">닫기</button></div>
+</dialog>
+<div id="toast" role="status"></div>
+
+<script>
+{
+const B='https://woosik58.github.io/';
+const ICONS={
+ run:'<path d="M13 4a2 2 0 1 1 0 .01M10 21l2-6 3 3v3M8 12l3-4 4 2 3 3M6 15h4" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+ trophy:'<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5v1a3 3 0 0 0 3 3M16 6h3v1a3 3 0 0 1-3 3M12 13v4M8 20h8M10 17h4v3h-4z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>',
+ cap:'<path d="M2 9l10-5 10 5-10 5zM6 11v5c3 2 9 2 12 0v-5M22 9v5" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>',
+ doc:'<path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>',
+ chart:'<path d="M4 20h16M7 17V11M12 17V6M17 17v-4" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>',
+ bell:'<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>',
+ pen:'<path d="M4 20l4-1 11-11-3-3L5 16zM14 7l3 3" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>',
+ users:'<path d="M9 11a3 3 0 1 0 0-.01M3 20c0-3 3-5 6-5s6 2 6 5M16 8a3 3 0 1 1 1 5.8M18 15c2 .5 3 2 3 5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>'
+};
+const APPS=[
+ {t:'2026 관동체육축제',who:'학생 · 교사',cat:'체육',ic:'run',c:'#e8452c',u:'apps/festival.html',z:'download/pe-festival.zip',d:'경기 일정, 자리 배치, 줄다리기·이어달리기 대진표, 종목별 결과와 종합 점수를 실시간으로 봅니다.'},
+ {t:'스포츠클럽 리그전',who:'학생 · 교사',cat:'체육',ic:'trophy',c:'#f08a00',u:'apps/sports-league.html',z:'download/sports-league.zip',d:'관동중 스포츠클럽 리그 일정과 경기 결과, 순위표를 확인합니다.'},
+ {t:'수행평가 조회 · 저글링 · 피클볼',who:'학생 · 교사',cat:'체육',ic:'pen',c:'#c2410c',u:'apps/pe-assessment.html',z:'download/pe-assessment.zip',d:'체육 수행평가(저글링·피클볼) 점수를 학생은 조회하고, 교사는 입력합니다.'},
+ {t:'2027학년도 고입전형 안내',who:'학생 · 학부모',cat:'진학',ic:'cap',c:'#1f5fd1',u:'apps/hischool-guide.html',z:'download/hischool-guide.zip',d:'고등학교 유형과 장유 지역 진학 경로, 전형 일정을 한눈에 보는 가이드입니다.'},
+ {t:'3학년 진학희망 조회부',who:'교사',cat:'진학',ic:'chart',c:'#0b5d63',u:'apps/hischool-wish.html',z:'download/hischool-wish.zip',d:'학교 유형별 희망 인원과 희망 학교 순위를 봅니다. 관리자 모드에서 고쳐 볼 수 있습니다.'},
+ {t:'2027 고입 원서 제출',who:'교사',cat:'진학',ic:'doc',c:'#3b4fd8',u:'apps/hischool-apply.html',z:'download/hischool-apply.zip',d:'원서 접수 학교별·유형별 학생 수와 미접수 학생을 확인합니다. 관리자 모드에서 고쳐 볼 수 있습니다.'},
+ {t:'학생 호출 시스템',who:'교사',cat:'학교생활',ic:'bell',c:'#7c3aed',u:'apps/callboard.html',z:'download/callboard.zip',d:'교무실에서 학생을 호출하면 교실 전자칠판에 바로 표시됩니다.'},
+ {t:'2학기 교육과정·진로진학 설명회 학부모 등록부',who:'학부모',cat:'학교생활',ic:'users',c:'#0e7490',u:'apps/parent-register.html',z:'download/parent-register.zip',d:'설명회에 오신 학부모님이 휴대폰으로 참석 등록을 합니다.'}
+];
+const CATS=['전체','체육','진학','학교생활'];
+let cat='전체';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+$('#chips').innerHTML=CATS.map(c=>`<button class="chip" type="button" data-c="${c}" aria-pressed="${c===cat}">${c}</button>`).join('');
+function render(){
+ const q=$('#q').value.trim().toLowerCase();
+ const shown=APPS.map((a,i)=>({...a,i})).filter(a=>(cat==='전체'||a.cat===cat)&&(!q||(a.t+a.d+a.who+a.cat).toLowerCase().includes(q)));
+ const groups=CATS.slice(1).filter(c=>shown.some(a=>a.cat===c));
+ $('#list').innerHTML=groups.length?groups.map(g=>`<section class="sec"><h2>${g}</h2><p>${{체육:'체육대회와 스포츠클럽, 체육 수업에서 씁니다.',진학:'3학년 고입 진학 지도에 씁니다.',학교생활:'교실 운영과 학부모 행사에 씁니다.'}[g]}</p><div class="grid">${shown.filter(a=>a.cat===g).map(a=>`
+  <article class="app"><div class="top"><span class="ic" style="background:${a.c}"><svg viewBox="0 0 24 24">${ICONS[a.ic]}</svg></span><div><h3>${esc(a.t)}</h3><div class="who">${esc(a.who)}</div></div></div>
+  <p class="d">${esc(a.d)}</p>
+  <div class="act"><a class="go" href="${a.u}">체험해 보기</a><a href="${a.z.replace('download/','guides/').replace('.zip','.html')}">사용법</a><a href="${a.z}" download>템플릿 받기</a></div></article>`).join('')}</div></section>`).join(''):'<p class="empty">찾는 앱이 없습니다. 다른 이름으로 찾아 보세요.</p>';
+}
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),1800)}
+async function copy(u){try{await navigator.clipboard.writeText(u);toast('링크를 복사했습니다')}catch(e){toast('복사가 막혔습니다. 주소를 길게 눌러 복사하세요')}}
+let cur=null;
+function qr(a){cur=a;$('#qt').textContent=a.t;$('#qurl').textContent=decodeURI(a.u);const box=$('#qr');box.innerHTML='';
+ if(window.QRCode){new QRCode(box,{text:a.u,width:480,height:480,correctLevel:QRCode.CorrectLevel.M})}else{box.textContent='QR 코드를 불러오지 못했습니다.'}
+ $('#dlg').showModal()}
+document.addEventListener('click',e=>{
+ const ch=e.target.closest('.chip');if(ch){cat=ch.dataset.c;document.querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed',b===ch));render();return}
+ const cp=e.target.closest('[data-copy]');if(cp){copy(APPS[cp.dataset.copy].u);return}
+ const q=e.target.closest('[data-qr]');if(q){qr(APPS[q.dataset.qr]);return}
+});
+$('#q').addEventListener('input',render);
+$('#qclose').addEventListener('click',()=>$('#dlg').close());
+$('#qcopy').addEventListener('click',()=>cur&&copy(cur.u));
+$('#dlg').addEventListener('click',e=>{if(e.target.id==='dlg')$('#dlg').close()});
+render();
+}
+</script>
+</body>
+</html>

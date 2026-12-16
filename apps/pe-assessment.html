@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<script>
+/* ===== 체험판 모드: 실제 서버 대신 이 브라우저 안의 예시 데이터만 씁니다 ===== */
+(function(){
+  var KEY = 'demo2_' + 'pe';
+  var mem = null;
+  window.DEMO = {
+    get: function(seed){
+      try { var s = localStorage.getItem(KEY); if (s) return JSON.parse(s); } catch(e) {}
+      if (mem) return mem;
+      mem = seed(); DEMO.put(mem); return mem;
+    },
+    put: function(v){ mem = v; try { localStorage.setItem(KEY, JSON.stringify(v)); } catch(e) {} },
+    reset: function(){ try { localStorage.removeItem(KEY); } catch(e) {} mem = null; location.reload(); }
+  };
+  var realFetch = window.fetch ? window.fetch.bind(window) : null;
+  window.fetch = function(u, o){
+    u = String(u && u.url || u);
+    if (u.indexOf('https://demo.example') === 0) {
+      return new Promise(function(res){
+        setTimeout(function(){
+          var r = window.DEMO_HANDLE ? window.DEMO_HANDLE(u, o || {}) : {};
+          res(new Response(JSON.stringify(r), {status:200, headers:{'Content-Type':'application/json'}}));
+        }, 120);
+      });
+    }
+    return realFetch(u, o);
+  };
+  window.EventSource = function(){ this.addEventListener = function(){}; this.close = function(){}; };
+  function toast(m){
+    var t = document.getElementById('demo-toast');
+    if (!t) { t = document.createElement('div'); t.id = 'demo-toast'; document.body.appendChild(t); }
+    t.textContent = m; t.className = 'on'; clearTimeout(toast.h); toast.h = setTimeout(function(){ t.className = ''; }, 2400);
+  }
+  window.alert = function(m){ toast(String(m)); };
+  window.confirm = function(){ return true; };
+  window.prompt = function(){ return '0000'; };
+  var css = '#demo-bar{position:fixed;left:0;right:0;bottom:0;z-index:2147483000;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:center;padding:6px 12px;background:#ffc72c;color:#14213d;font:600 13px/1.4 system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;box-shadow:0 -2px 8px rgba(0,0,0,.15)}#demo-bar a,#demo-bar button{font:inherit;color:#14213d;background:#fff;border:0;border-radius:8px;padding:6px 10px;cursor:pointer;text-decoration:none}body{padding-bottom:52px!important}#demo-toast{position:fixed;left:50%;bottom:64px;transform:translateX(-50%);z-index:2147483001;background:#14213d;color:#fff;padding:10px 16px;border-radius:10px;font:15px system-ui,sans-serif;opacity:0;pointer-events:none;transition:opacity .2s}#demo-toast.on{opacity:1}';
+  document.addEventListener('DOMContentLoaded', function(){
+    var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+    var b = document.createElement('div'); b.id = 'demo-bar';
+    b.innerHTML = '<span>체험판 · 실제 학생 정보 없음, 모두 가상 데이터 · 관리자 비밀번호 0000</span><button type="button" id="demo-reset">예시 데이터 처음으로</button><a href="../index.html">웹앱 모음으로</a>';
+    document.body.appendChild(b);
+    document.getElementById('demo-reset').onclick = function(){ DEMO.reset(); };
+  });
+})();
+</script>
+<script>
+
+var DEMO_RNG = (function(seed){ return function(){ seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; }; })(31);
+function rnd(n){ return Math.floor(DEMO_RNG() * n); }
+function pick(a){ return a[rnd(a.length)]; }
+var SUR = ['김','이','박','최','정','강','조','윤','장','임','한','오','서','신','권','황','안','송','전','홍'];
+var G1 = ['서','민','지','하','도','예','시','유','주','수','은','현','윤','채','태','준','다','나','가','소'];
+var G2 = ['윤','준','아','린','현','우','원','연','진','율','호','빈','은','서','온','결','람','솔','희','인'];
+function fakeName(a, b){ return '학생' + a + '-' + (b < 10 ? '0' : '') + b; }
+
+function peSeed(){
+  var rec = {};
+  for (var c=1; c<=9; c++) for (var n=1; n<=24; n++){
+    if (rnd(10) < 6){
+      var j1 = rnd(30), j2 = rnd(30), p1 = rnd(13), p2 = rnd(13);
+      var jf = Math.max(j1,j2), pf = Math.max(p1,p2);
+      var js = jf<=0?40:Math.min(100,40+Math.floor(jf/2)*5), ps = pf<=0?40:Math.min(100,40+pf*5);
+      rec[c+'-'+n] = {classroom:c, number:n, jug1:j1, jug2:j2, jugFinal:jf, jugScore:js, pb1:p1, pb2:p2, pbFinal:pf, pbScore:ps, total: Math.round((js*0.4+ps*0.6)*10)/10};
+    }
+  }
+  return {records: rec, added: {}};
+}
+window.DEMO_HANDLE = function(u, o){
+  var st = DEMO.get(peSeed), q = new URL(u).searchParams;
+  if ((o.method || 'GET').toUpperCase() === 'POST'){
+    var d = JSON.parse(o.body);
+    if (d.type === 'addStudent'){ (st.added[d.classroom] = st.added[d.classroom] || []).push({no:d.number, name:d.name}); }
+    else st.records[d.classroom+'-'+d.number] = d;
+    DEMO.put(st); return {result:'ok'};
+  }
+  if (q.get('action') === 'roster') return {result:'ok', added: st.added[q.get('classroom')] || []};
+  var r = st.records[q.get('classroom')+'-'+q.get('number')];
+  return r ? Object.assign({result:'found'}, r) : {result:'notfound'};
+};
+
+</script>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>수행평가 입력 콘솔 · 저글링 · 피클볼 (체험판)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;900&family=JetBrains+Mono:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#F6F7F3;
+    --ink:#1B1F23;
+    --line:#C9CFC4;
+    --court-blue:#2455A4;
+    --court-green:#2F8F5B;
+    --court-amber:#E8A33D;
+    --panel:#FFFFFF;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;min-height:100vh;
+    background:
+      repeating-linear-gradient(0deg, transparent, transparent 39px, var(--line) 40px),
+      var(--bg);
+    font-family:'Inter',sans-serif;color:var(--ink);
+    display:flex;justify-content:center;padding:28px 16px 60px;
+  }
+  .wrap{width:100%;max-width:600px;}
+  h1{
+    font-family:'Archivo',sans-serif;font-weight:900;font-size:21px;
+    letter-spacing:-0.01em;margin:0 0 3px;
+  }
+  .sub{font-size:12px;color:#5b6470;margin-bottom:16px;}
+
+  .notice{
+    font-size:12px;color:#8a5a00;background:#FFF3DA;border:1px solid #F0D08A;
+    border-radius:6px;padding:10px 12px;margin-bottom:14px;display:none;
+  }
+
+  /* 반 탭 */
+  .tabs{
+    display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px;
+  }
+  .tab{
+    flex:1 1 auto;min-width:44px;text-align:center;
+    padding:9px 0;border:2px solid var(--ink);border-radius:6px 6px 0 0;
+    font-family:'Archivo',sans-serif;font-weight:700;font-size:13px;
+    background:#EAEBE5;color:#4a5259;cursor:pointer;
+    border-bottom:none;
+  }
+  .tab.active{background:var(--ink);color:#fff;}
+
+  .console{
+    background:var(--panel);border:2px solid var(--ink);border-radius:0 6px 6px 6px;
+    box-shadow:6px 6px 0 var(--ink);padding:20px 20px 18px;
+  }
+
+  /* 번호 그리드 */
+  .grid-label{
+    font-family:'Archivo',sans-serif;font-weight:700;font-size:12px;
+    text-transform:uppercase;letter-spacing:0.05em;color:#5b6470;margin-bottom:8px;
+  }
+  .num-grid{
+    display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:18px;
+  }
+  .num-btn{
+    aspect-ratio:1;display:flex;align-items:center;justify-content:center;
+    border:1.5px solid var(--line);border-radius:6px;background:#fbfbf9;
+    font-family:'JetBrains Mono',monospace;font-weight:700;font-size:13px;
+    color:var(--ink);cursor:pointer;position:relative;
+  }
+  .num-btn.active{background:var(--court-blue);color:#fff;border-color:var(--court-blue);}
+  .num-btn.has-record::after{
+    content:'';position:absolute;top:3px;right:3px;width:6px;height:6px;
+    border-radius:50%;background:var(--court-green);
+  }
+  .num-btn.active.has-record::after{background:var(--court-amber);}
+  .num-btn.transfer{border-style:dashed;border-color:var(--court-blue);}
+
+  .add-row{
+    display:flex;justify-content:flex-end;margin:-4px 0 12px;
+  }
+  .add-link{
+    font-family:'Archivo',sans-serif;font-weight:700;font-size:12px;
+    color:var(--court-blue);cursor:pointer;background:none;border:none;padding:4px 2px;
+  }
+  .add-form{
+    display:none;background:#F1F3EE;border:1.5px dashed var(--court-blue);border-radius:8px;
+    padding:14px;margin-bottom:16px;
+  }
+  .add-form .row{margin-bottom:8px;}
+  .add-form .field{margin-bottom:0;}
+  .add-form .actions{display:flex;gap:8px;margin-top:4px;}
+  .add-form button{
+    flex:1;padding:9px;border-radius:6px;border:none;font-family:'Archivo',sans-serif;
+    font-weight:700;font-size:12px;cursor:pointer;
+  }
+  .add-form .confirm{background:var(--court-blue);color:#fff;}
+  .add-form .cancel{background:#EAEBE5;color:var(--ink);}
+  .add-msg{font-size:11px;margin-top:6px;color:#c94b3d;display:none;}
+
+  .student-panel{
+    border-top:2px dashed var(--line);padding-top:16px;display:none;
+  }
+  .name-row{
+    display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;
+  }
+  .name-row .name{
+    font-family:'Archivo',sans-serif;font-weight:900;font-size:19px;
+  }
+  .name-row .meta{font-family:'JetBrains Mono',monospace;font-size:12px;color:#5b6470;}
+  .status-chip{
+    font-size:11px;font-weight:600;padding:4px 9px;border-radius:12px;
+  }
+  .status-chip.new{background:#EEF1EB;color:#5b6470;}
+  .status-chip.saved{background:#E4F3EA;color:var(--court-green);}
+
+  .step-label{
+    font-family:'Archivo',sans-serif;font-weight:700;font-size:13px;
+    text-transform:uppercase;letter-spacing:0.05em;margin:16px 0 10px;
+  }
+  .row{display:flex;gap:10px;}
+  .field{flex:1;margin-bottom:10px;}
+  label{display:block;font-size:12px;color:#5b6470;margin-bottom:5px;font-weight:500;}
+  input{
+    width:100%;padding:11px 12px;border:1.5px solid var(--line);border-radius:6px;
+    font-family:'JetBrains Mono',monospace;font-size:15px;font-weight:500;
+    background:#fbfbf9;color:var(--ink);
+  }
+  input:focus{outline:2px solid var(--court-blue);border-color:var(--court-blue);}
+  .readout{
+    display:flex;justify-content:space-between;background:#F1F3EE;border-radius:6px;
+    padding:10px 14px;margin-top:6px;font-family:'JetBrains Mono',monospace;font-size:13px;
+  }
+  .readout b{font-size:16px;}
+  .score-jug b{color:var(--court-blue);}
+  .score-pb b{color:var(--court-green);}
+  .total-box{
+    margin-top:20px;border:2px solid var(--ink);border-radius:6px;padding:16px;
+    display:flex;justify-content:space-between;align-items:center;background:#FBF6EB;
+  }
+  .total-box .label{font-family:'Archivo',sans-serif;font-weight:700;font-size:14px;}
+  .total-box .value{
+    font-family:'JetBrains Mono',monospace;font-weight:700;font-size:32px;
+    color:var(--court-amber);filter:drop-shadow(1px 1px 0 var(--ink));
+  }
+  button.submit{
+    width:100%;margin-top:16px;padding:13px;font-family:'Archivo',sans-serif;
+    font-weight:700;font-size:14px;color:#fff;background:var(--ink);border:none;
+    border-radius:6px;cursor:pointer;
+  }
+  button.submit:disabled{background:#a8afa1;cursor:not-allowed;}
+  .empty-hint{
+    text-align:center;color:#8a919c;font-size:13px;padding:30px 0;
+  }
+  .toast{
+    position:fixed;bottom:20px;left:50%;transform:translateX(-50%);
+    background:var(--ink);color:#fff;padding:10px 18px;border-radius:20px;
+    font-family:'Archivo',sans-serif;font-size:13px;font-weight:600;
+    opacity:0;pointer-events:none;transition:opacity .25s;
+  }
+  .toast.show{opacity:1;}
+
+  /* 상단 관리자 바 */
+  .admin-bar{
+    display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-bottom:10px;
+  }
+  .admin-badge{
+    display:none;align-items:center;gap:6px;font-size:11px;font-weight:700;
+    color:var(--court-green);background:#E4F3EA;padding:5px 10px;border-radius:12px;
+  }
+  .admin-badge.show{display:inline-flex;}
+  .admin-link{
+    font-family:'Archivo',sans-serif;font-weight:700;font-size:12px;color:#5b6470;
+    background:none;border:none;cursor:pointer;text-decoration:underline;
+  }
+  .admin-panel{
+    display:none;align-items:center;gap:8px;background:#F1F3EE;border:1.5px dashed var(--court-blue);
+    border-radius:8px;padding:8px 10px;margin-bottom:10px;
+  }
+  .admin-panel.show{display:flex;}
+  .admin-panel input{
+    width:90px;padding:8px 10px;font-family:'JetBrains Mono',monospace;font-size:14px;
+    letter-spacing:4px;text-align:center;border:1.5px solid var(--line);border-radius:6px;
+  }
+  .admin-panel button{
+    padding:8px 12px;border:none;border-radius:6px;background:var(--ink);color:#fff;
+    font-family:'Archivo',sans-serif;font-weight:700;font-size:12px;cursor:pointer;
+  }
+  .admin-err{font-size:11px;color:#c94b3d;margin-left:4px;display:none;}
+  .view-hint{
+    text-align:center;font-size:12px;color:#8a919c;margin-top:8px;
+  }
+  input:disabled{background:#F1F3EE;color:#5b6470;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="admin-bar">
+    <span class="admin-badge" id="adminBadge">🔓 관리자 모드</span>
+    <button class="admin-link" id="adminToggleLink">관리자 로그인</button>
+  </div>
+  <div class="admin-panel" id="adminPanel">
+    <input type="password" inputmode="numeric" maxlength="4" id="pinInput" placeholder="관리자 번호">
+    <button id="pinBtn">확인</button>
+    <span class="admin-err" id="pinErr">번호가 틀렸습니다</span>
+  </div>
+
+  <h1>수행평가 입력 콘솔</h1>
+  <div class="sub">2026학년도 2학기 · 3학년 체육 · 저글링 &amp; 피클볼 — 반과 번호를 선택하면 기록을 볼 수 있어요</div>
+  <div id="notice" class="notice">⚠ SCRIPT_URL이 아직 설정되지 않았습니다. Code_v3.gs를 배포한 뒤 이 파일 상단 SCRIPT_URL 값을 채워주세요.</div>
+
+  <div class="tabs" id="tabs"></div>
+
+  <div class="console">
+    <div class="add-row" id="addRow" style="display:none;">
+      <button class="add-link" id="addToggle">+ 전학생 추가</button>
+    </div>
+    <div class="add-form" id="addForm">
+      <div class="row">
+        <div class="field"><label>번호</label><input type="number" id="newNo" min="1"></div>
+        <div class="field"><label>이름</label><input type="text" id="newName" placeholder="이름"></div>
+      </div>
+      <div class="actions">
+        <button class="confirm" id="addConfirm">이 반에 추가</button>
+        <button class="cancel" id="addCancel">취소</button>
+      </div>
+      <div class="add-msg" id="addMsg"></div>
+    </div>
+
+    <div class="grid-label">번호 선택 (점은 이미 입력된 기록, 점선 테두리는 전학생)</div>
+    <div class="num-grid" id="numGrid"></div>
+
+    <div class="empty-hint" id="emptyHint">위에서 번호를 선택하면 그 학생의 기록을 볼 수 있습니다.</div>
+
+    <div class="student-panel" id="studentPanel">
+      <div class="name-row">
+        <div>
+          <div class="name" id="pName">-</div>
+          <div class="meta" id="pMeta">-</div>
+        </div>
+        <span class="status-chip new" id="statusChip">신규</span>
+      </div>
+
+      <div class="step-label">저글링 (캐스케이드)</div>
+      <div class="row">
+        <div class="field"><label>1차 기록(회)</label><input type="number" id="jug1" min="0"></div>
+        <div class="field"><label>2차 기록(회)</label><input type="number" id="jug2" min="0"></div>
+      </div>
+      <div class="readout score-jug"><span>최종 <span id="jugFinal">-</span>회</span><span>점수 <b id="jugScore">-</b></span></div>
+
+      <div class="step-label">피클볼 (서브+딩크)</div>
+      <div class="row">
+        <div class="field"><label>1차 기록(회)</label><input type="number" id="pb1" min="0" max="12"></div>
+        <div class="field"><label>2차 기록(회)</label><input type="number" id="pb2" min="0" max="12"></div>
+      </div>
+      <div class="readout score-pb"><span>최종 <span id="pbFinal">-</span>회</span><span>점수 <b id="pbScore">-</b></span></div>
+
+      <div class="total-box">
+        <span class="label">합계 (40% + 60%)</span>
+        <span class="value" id="total">-</span>
+      </div>
+
+      <button class="submit" id="submitBtn">저장하기</button>
+      <div class="view-hint" id="viewHint">기록 조회 전용 화면입니다. 수정은 담당 선생님만 할 수 있어요.</div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ⚙️ 교사 설정: Code_v2.gs 배포 후 나오는 웹 앱 URL을 붙여넣으세요.
+const SCRIPT_URL = "https://demo.example/api";
+
+const BASE_ROSTER = (function(){ var r = {}; for (var c=1;c<=9;c++){ r[c] = []; for (var n=1;n<=24;n++) r[c].push({no:n, name:fakeName(c, n)}); } return r; })();
+
+let currentClass = 1;
+let currentNumber = null;
+let isAdmin = false;
+const ADMIN_CODE = "0000"; // ⚙️ 관리자 번호
+const savedRecords = {}; // "class-number" -> record, cached after lookup/save
+const transferIds = new Set(); // "class-number" of students added as 전학생
+const ROSTER = {}; // merged (base + transfer) roster per class, built as classes are visited
+for(let c=1;c<=9;c++){ ROSTER[c] = [...(BASE_ROSTER[c]||[])]; }
+
+const scriptConfigured = SCRIPT_URL.indexOf('PASTE_YOUR') !== 0;
+if(!scriptConfigured){
+  document.getElementById('notice').style.display='block';
+}
+
+function applyMode(){
+  const editable = isAdmin;
+  ['jug1','jug2','pb1','pb2'].forEach(id=>{
+    document.getElementById(id).disabled = !editable;
+  });
+  document.getElementById('submitBtn').style.display = editable ? 'block' : 'none';
+  document.getElementById('viewHint').style.display = editable ? 'none' : 'block';
+  document.getElementById('addRow').style.display = editable ? 'flex' : 'none';
+  if(!editable){ hideAddForm(); }
+  document.getElementById('adminBadge').classList.toggle('show', isAdmin);
+  document.getElementById('adminToggleLink').textContent = isAdmin ? '로그아웃' : '관리자 로그인';
+  document.getElementById('adminPanel').classList.remove('show');
+}
+
+document.getElementById('adminToggleLink').addEventListener('click', ()=>{
+  if(isAdmin){
+    isAdmin = false;
+    applyMode();
+    return;
+  }
+  const panel = document.getElementById('adminPanel');
+  panel.classList.toggle('show');
+  document.getElementById('pinInput').focus();
+});
+
+function tryAdminLogin(){
+  const val = document.getElementById('pinInput').value;
+  const err = document.getElementById('pinErr');
+  if(val === ADMIN_CODE){
+    isAdmin = true;
+    document.getElementById('pinInput').value='';
+    err.style.display='none';
+    applyMode();
+  }else{
+    err.style.display='inline';
+    document.getElementById('pinInput').value='';
+  }
+}
+document.getElementById('pinBtn').addEventListener('click', tryAdminLogin);
+document.getElementById('pinInput').addEventListener('keydown', e=>{ if(e.key==='Enter') tryAdminLogin(); });
+
+async function loadTransfersFor(classroom){
+  if(!scriptConfigured) return;
+  try{
+    const res = await fetch(`${SCRIPT_URL}?action=roster&classroom=${classroom}`);
+    const json = await res.json();
+    if(json.result === 'ok' && Array.isArray(json.added)){
+      json.added.forEach(st=>{
+        const key = classroom+'-'+st.no;
+        transferIds.add(key);
+        if(!ROSTER[classroom].some(s=>s.no===st.no)){
+          ROSTER[classroom].push({no:st.no, name:st.name});
+        }
+      });
+      ROSTER[classroom].sort((a,b)=>a.no-b.no);
+      renderNumGrid();
+    }
+  }catch(err){ /* 조회 실패 시 기본 명렬만 사용 */ }
+}
+
+function jugScoreOf(n){ if(!n||n<=0) return 40; return Math.min(100, 40+Math.floor(n/2)*5); }
+function pbScoreOf(n){ if(!n||n<=0) return 40; return Math.min(100, 40+n*5); }
+function num(id){ const v=parseFloat(document.getElementById(id).value); return isNaN(v)?0:v; }
+
+function renderTabs(){
+  const tabsEl = document.getElementById('tabs');
+  tabsEl.innerHTML='';
+  for(let c=1;c<=9;c++){
+    const t=document.createElement('div');
+    t.className='tab'+(c===currentClass?' active':'');
+    t.textContent=c+'반';
+    t.addEventListener('click', ()=>{ currentClass=c; currentNumber=null; renderTabs(); renderNumGrid(); showEmpty(); hideAddForm(); loadTransfersFor(c); });
+    tabsEl.appendChild(t);
+  }
+}
+
+function renderNumGrid(){
+  const gridEl=document.getElementById('numGrid');
+  gridEl.innerHTML='';
+  const list = ROSTER[currentClass] || [];
+  list.forEach(st=>{
+    const key = currentClass+'-'+st.no;
+    const b=document.createElement('div');
+    b.className='num-btn'+(currentNumber===st.no?' active':'')+(savedRecords[key]?' has-record':'')+(transferIds.has(key)?' transfer':'');
+    b.textContent=st.no;
+    b.addEventListener('click', ()=> selectStudent(st.no));
+    gridEl.appendChild(b);
+  });
+}
+
+function showEmpty(){
+  document.getElementById('emptyHint').style.display='block';
+  document.getElementById('studentPanel').style.display='none';
+}
+
+async function selectStudent(no){
+  currentNumber = no;
+  renderNumGrid();
+  const list = ROSTER[currentClass] || [];
+  const st = list.find(s=>s.no===no);
+  document.getElementById('emptyHint').style.display='none';
+  document.getElementById('studentPanel').style.display='block';
+  document.getElementById('pName').textContent = st ? st.name : '-';
+  document.getElementById('pMeta').textContent = currentClass+'반 '+no+'번';
+
+  const key = currentClass+'-'+no;
+  ['jug1','jug2','pb1','pb2'].forEach(id=>document.getElementById(id).value='');
+  setStatus(false);
+
+  if(savedRecords[key]){
+    fillFrom(savedRecords[key]);
+    setStatus(true);
+  } else if(SCRIPT_URL.indexOf('PASTE_YOUR') !== 0){
+    try{
+      const res = await fetch(`${SCRIPT_URL}?classroom=${currentClass}&number=${no}`);
+      const json = await res.json();
+      if(json.result === 'found'){
+        savedRecords[key] = json;
+        fillFrom(json);
+        setStatus(true);
+        renderNumGrid();
+      }
+    }catch(err){ /* 조회 실패 시 빈 입력창으로 둠 */ }
+  }
+  recompute();
+}
+
+function fillFrom(rec){
+  document.getElementById('jug1').value = rec.jug1 ?? '';
+  document.getElementById('jug2').value = rec.jug2 ?? '';
+  document.getElementById('pb1').value = rec.pb1 ?? '';
+  document.getElementById('pb2').value = rec.pb2 ?? '';
+}
+
+function setStatus(saved){
+  const chip=document.getElementById('statusChip');
+  chip.className='status-chip '+(saved?'saved':'new');
+  chip.textContent = saved ? '입력됨 (수정 가능)' : '신규';
+  const btn=document.getElementById('submitBtn');
+  if(!btn.disabled) btn.textContent = saved ? '수정 저장' : '저장하기';
+}
+
+function recompute(){
+  const jug1=num('jug1'), jug2=num('jug2');
+  const pb1=num('pb1'), pb2=num('pb2');
+  const jugFinal=Math.max(jug1,jug2), pbFinal=Math.max(pb1,pb2);
+  const jugScore=jugScoreOf(jugFinal), pbScore=pbScoreOf(pbFinal);
+  const total=Math.round((jugScore*0.4+pbScore*0.6)*10)/10;
+
+  document.getElementById('jugFinal').textContent=jugFinal||0;
+  document.getElementById('jugScore').textContent=jugScore;
+  document.getElementById('pbFinal').textContent=pbFinal||0;
+  document.getElementById('pbScore').textContent=pbScore;
+  document.getElementById('total').textContent=total;
+
+  return {jug1,jug2,jugFinal,jugScore,pb1,pb2,pbFinal,pbScore,total};
+}
+
+['jug1','jug2','pb1','pb2'].forEach(id=>{
+  document.getElementById(id).addEventListener('input', recompute);
+});
+
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 1800);
+}
+
+document.getElementById('submitBtn').addEventListener('click', async ()=>{
+  if(currentNumber===null) return;
+  const list = ROSTER[currentClass] || [];
+  const st = list.find(s=>s.no===currentNumber);
+  const calc = recompute();
+  const data = {
+    classroom: currentClass, number: currentNumber, name: st ? st.name : '',
+    jug1: calc.jug1, jug2: calc.jug2, jugFinal: calc.jugFinal, jugScore: calc.jugScore,
+    pb1: calc.pb1, pb2: calc.pb2, pbFinal: calc.pbFinal, pbScore: calc.pbScore, total: calc.total
+  };
+  const btn=document.getElementById('submitBtn');
+  btn.disabled=true; btn.textContent='저장 중...';
+  try{
+    await fetch(SCRIPT_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(data)});
+  }catch(err){}
+  const key = currentClass+'-'+currentNumber;
+  const wasSaved = !!savedRecords[key];
+  savedRecords[key] = data;
+  btn.disabled=false;
+  setStatus(true);
+  renderNumGrid();
+  showToast(st.name+' 학생 기록 '+(wasSaved?'수정':'저장')+' 완료');
+});
+
+function hideAddForm(){
+  document.getElementById('addForm').style.display='none';
+  document.getElementById('addMsg').style.display='none';
+  document.getElementById('newNo').value='';
+  document.getElementById('newName').value='';
+}
+
+document.getElementById('addToggle').addEventListener('click', ()=>{
+  const f=document.getElementById('addForm');
+  f.style.display = f.style.display==='block' ? 'none' : 'block';
+});
+document.getElementById('addCancel').addEventListener('click', hideAddForm);
+
+document.getElementById('addConfirm').addEventListener('click', async ()=>{
+  const no = parseInt(document.getElementById('newNo').value, 10);
+  const name = document.getElementById('newName').value.trim();
+  const msg = document.getElementById('addMsg');
+  if(!no || !name){
+    msg.textContent='번호와 이름을 모두 입력해주세요.';
+    msg.style.display='block';
+    return;
+  }
+  if(ROSTER[currentClass].some(s=>s.no===no)){
+    msg.textContent='이미 그 반에 같은 번호의 학생이 있습니다.';
+    msg.style.display='block';
+    return;
+  }
+  const btn = document.getElementById('addConfirm');
+  btn.disabled=true; btn.textContent='추가 중...';
+  if(scriptConfigured){
+    try{
+      await fetch(SCRIPT_URL,{
+        method:'POST', mode:'no-cors',
+        headers:{'Content-Type':'text/plain;charset=utf-8'},
+        body: JSON.stringify({type:'addStudent', classroom: currentClass, number: no, name})
+      });
+    }catch(err){
+      // no-cors 특성상 응답은 읽을 수 없음 — 전송 자체가 실패한 경우만 여기로 옴
+    }
+  }
+  btn.disabled=false; btn.textContent='이 반에 추가';
+
+  transferIds.add(currentClass+'-'+no);
+  ROSTER[currentClass].push({no,name});
+  ROSTER[currentClass].sort((a,b)=>a.no-b.no);
+  hideAddForm();
+  renderNumGrid();
+  showToast(name+' 학생을 '+currentClass+'반에 추가했습니다');
+  selectStudent(no);
+});
+
+renderTabs();
+renderNumGrid();
+loadTransfersFor(currentClass);
+applyMode();
+</script>
+</body>
+</html>

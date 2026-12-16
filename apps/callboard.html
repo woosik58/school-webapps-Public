@@ -1,0 +1,1041 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<script>
+/* ===== 체험판 모드: 실제 서버 대신 이 브라우저 안의 예시 데이터만 씁니다 ===== */
+(function(){
+  var KEY = 'demo2_' + 'callboard';
+  var mem = null;
+  window.DEMO = {
+    get: function(seed){
+      try { var s = localStorage.getItem(KEY); if (s) return JSON.parse(s); } catch(e) {}
+      if (mem) return mem;
+      mem = seed(); DEMO.put(mem); return mem;
+    },
+    put: function(v){ mem = v; try { localStorage.setItem(KEY, JSON.stringify(v)); } catch(e) {} },
+    reset: function(){ try { localStorage.removeItem(KEY); } catch(e) {} mem = null; location.reload(); }
+  };
+  var realFetch = window.fetch ? window.fetch.bind(window) : null;
+  window.fetch = function(u, o){
+    u = String(u && u.url || u);
+    if (u.indexOf('https://demo.example') === 0) {
+      return new Promise(function(res){
+        setTimeout(function(){
+          var r = window.DEMO_HANDLE ? window.DEMO_HANDLE(u, o || {}) : {};
+          res(new Response(JSON.stringify(r), {status:200, headers:{'Content-Type':'application/json'}}));
+        }, 120);
+      });
+    }
+    return realFetch(u, o);
+  };
+  window.EventSource = function(){ this.addEventListener = function(){}; this.close = function(){}; };
+  function toast(m){
+    var t = document.getElementById('demo-toast');
+    if (!t) { t = document.createElement('div'); t.id = 'demo-toast'; document.body.appendChild(t); }
+    t.textContent = m; t.className = 'on'; clearTimeout(toast.h); toast.h = setTimeout(function(){ t.className = ''; }, 2400);
+  }
+  window.alert = function(m){ toast(String(m)); };
+  window.confirm = function(){ return true; };
+  window.prompt = function(){ return '0000'; };
+  var css = '#demo-bar{position:fixed;left:0;right:0;bottom:0;z-index:2147483000;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:center;padding:6px 12px;background:#ffc72c;color:#14213d;font:600 13px/1.4 system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;box-shadow:0 -2px 8px rgba(0,0,0,.15)}#demo-bar a,#demo-bar button{font:inherit;color:#14213d;background:#fff;border:0;border-radius:8px;padding:6px 10px;cursor:pointer;text-decoration:none}body{padding-bottom:52px!important}#demo-toast{position:fixed;left:50%;bottom:64px;transform:translateX(-50%);z-index:2147483001;background:#14213d;color:#fff;padding:10px 16px;border-radius:10px;font:15px system-ui,sans-serif;opacity:0;pointer-events:none;transition:opacity .2s}#demo-toast.on{opacity:1}';
+  document.addEventListener('DOMContentLoaded', function(){
+    var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+    var b = document.createElement('div'); b.id = 'demo-bar';
+    b.innerHTML = '<span>체험판 · 실제 학생 정보 없음, 모두 가상 데이터 · 관리자 비밀번호 0000</span><button type="button" id="demo-reset">예시 데이터 처음으로</button><a href="../index.html">웹앱 모음으로</a>';
+    document.body.appendChild(b);
+    document.getElementById('demo-reset').onclick = function(){ DEMO.reset(); };
+  });
+})();
+</script>
+<script>
+
+var DEMO_RNG = (function(seed){ return function(){ seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; }; })(41);
+function rnd(n){ return Math.floor(DEMO_RNG() * n); }
+function pick(a){ return a[rnd(a.length)]; }
+var SUR = ['김','이','박','최','정','강','조','윤','장','임','한','오','서','신','권','황','안','송','전','홍'];
+var G1 = ['서','민','지','하','도','예','시','유','주','수','은','현','윤','채','태','준','다','나','가','소'];
+var G2 = ['윤','준','아','린','현','우','원','연','진','율','호','빈','은','서','온','결','람','솔','희','인'];
+function fakeName(a, b){ return '학생' + a + '-' + (b < 10 ? '0' : '') + b; }
+
+function cbSeed(){
+  var now = Date.now(), list = [], reasons = ['상담','교무실로 와 주세요','보건실 방문','과제 제출','방과후 안내'];
+  for (var i=0; i<6; i++){
+    var g = 1 + rnd(3), r = 1 + rnd(8), no = 1 + rnd(25);
+    list.push({id:'d'+i, type:'call', grade:String(g), room:String(r), classroom:g+'-'+r, number:String(no), name:'가상학생',
+      reason: pick(reasons), timestamp: now - (6-i)*7*60000, acknowledged: i < 5, reply: i === 2 ? '쉬는 시간에 보내겠습니다' : ''});
+  }
+  return {list: list};
+}
+window.DEMO_HANDLE = function(u, o){
+  var st = DEMO.get(cbSeed), q = new URL(u).searchParams, a = q.get('action');
+  if (a === 'list') return st.list;
+  if (a === 'add'){
+    var c = {id: 'c' + Date.now() + rnd(1000), acknowledged:false, reply:''};
+    q.forEach(function(v, k){ if (k !== 'action') c[k] = v; });
+    c.timestamp = Number(c.timestamp) || Date.now();
+    st.list.push(c); DEMO.put(st); return {ok:true, id:c.id};
+  }
+  if (a === 'ack'){
+    st.list.forEach(function(c){ if (c.id === q.get('id')){ c.acknowledged = true; if (q.get('reply')) c.reply = q.get('reply'); } });
+    DEMO.put(st); return {ok:true};
+  }
+  return {ok:true};
+};
+
+</script>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>학생 호출 시스템 (체험판)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+
+<link rel="icon" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<meta name="theme-color" content="#182338">
+<style>
+  :root{
+    --navy:#182338;
+    --navy-2:#22304a;
+    --paper:#F6F3EC;
+    --amber:#E8A33D;
+    --alert:#D6453D;
+    --success:#3E8E5A;
+    --slate:#7C879A;
+    --line: rgba(255,255,255,0.10);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;height:100%;}
+  body{
+    font-family:'Noto Sans KR', sans-serif;
+    background:var(--navy);
+    color:#fff;
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+  }
+  .display{font-family:'Black Han Sans', sans-serif; letter-spacing:0.02em;}
+  button{font-family:inherit;}
+
+  #configBanner{
+    display:none; background:var(--amber); color:var(--navy); padding:14px 20px;
+    font-size:13px; line-height:1.6; text-align:center;
+  }
+  #configBanner b{font-weight:900;}
+  #configBanner code{background:rgba(0,0,0,0.15); padding:2px 6px; border-radius:5px;}
+
+  #roleScreen{
+    flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:28px; padding:24px; text-align:center;
+  }
+  #roleScreen .eyebrow{color:var(--amber); font-size:14px; letter-spacing:0.3em; font-weight:700;}
+  #roleScreen h1{font-family:'Black Han Sans',sans-serif; font-size:clamp(28px,5vw,44px); margin:6px 0 4px;}
+  #roleScreen p{color:var(--slate); margin:0 0 12px; font-size:14px;}
+  .role-cards{display:flex; gap:18px; flex-wrap:wrap; justify-content:center;}
+  .role-card{
+    width:240px; padding:28px 20px; border-radius:16px;
+    background:var(--navy-2); border:1px solid var(--line);
+    cursor:pointer; transition:transform .15s ease, border-color .15s ease;
+  }
+  .role-card:hover{transform:translateY(-4px); border-color:var(--amber);}
+  .role-card .icon{font-size:38px; display:block; margin-bottom:10px;}
+  .role-card h2{font-size:18px; margin:0 0 6px;}
+  .role-card span{color:var(--slate); font-size:13px;}
+  .conn-status{font-size:12px; color:var(--slate); margin-top:-8px;}
+  .conn-status.ok{color:var(--success);}
+  .conn-status.bad{color:var(--alert);}
+
+  .topbar{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:14px 22px; border-bottom:1px solid var(--line);
+  }
+  .topbar .brand{display:flex; align-items:center; gap:10px;}
+  .brand .dot{width:9px;height:9px;border-radius:50%;background:var(--amber);}
+  .brand b{font-family:'Black Han Sans',sans-serif; font-size:17px; letter-spacing:0.02em;}
+  .switch-role{background:none;border:1px solid var(--line);color:var(--slate);border-radius:8px;padding:6px 12px;font-size:12px;cursor:pointer;}
+  .switch-role:hover{color:#fff;border-color:var(--slate);}
+
+  #officeScreen{flex:1; display:none; flex-direction:column;}
+  .office-body{flex:1; display:grid; grid-template-columns: 1.15fr 0.85fr; gap:0; min-height:0;}
+  @media (max-width:860px){ .office-body{grid-template-columns:1fr;} }
+
+  .form-pane{padding:24px 28px; overflow-y:auto;}
+  .form-pane h2{font-family:'Black Han Sans',sans-serif; font-size:22px; margin:0 0 4px;}
+  .form-pane .sub{color:var(--slate); font-size:13px; margin:0 0 18px;}
+
+  .mode-tabs{display:flex; gap:8px; margin-bottom:20px; background:var(--navy-2); padding:4px; border-radius:12px; width:fit-content;}
+  .mode-tab{padding:9px 16px; border-radius:9px; border:none; background:transparent; color:var(--slate); font-size:13px; font-weight:700; cursor:pointer;}
+  .mode-tab.active{background:var(--amber); color:var(--navy);}
+
+  .field-row{display:flex; gap:12px; margin-bottom:14px;}
+  .field{flex:1; display:flex; flex-direction:column; gap:6px;}
+  .field label{font-size:12px; color:var(--slate); font-weight:700; letter-spacing:0.03em;}
+  .field input, .field select{
+    background:var(--navy-2); border:1px solid var(--line); color:#fff;
+    border-radius:10px; padding:11px 12px; font-size:15px; font-family:inherit;
+  }
+  .field input:focus, .field select:focus{outline:none; border-color:var(--amber);}
+
+  .chips{display:flex; flex-wrap:wrap; gap:8px; margin:4px 0 14px;}
+  .chip{
+    padding:8px 14px; border-radius:999px; border:1px solid var(--line);
+    background:var(--navy-2); color:var(--slate); font-size:13px; cursor:pointer; user-select:none;
+  }
+  .chip.active{background:var(--amber); border-color:var(--amber); color:var(--navy); font-weight:700;}
+
+  .send-btn{
+    width:100%; padding:15px; border:none; border-radius:12px;
+    background:var(--alert); color:#fff; font-size:16px; font-weight:700;
+    cursor:pointer; margin-top:6px; letter-spacing:0.02em;
+  }
+  .send-btn:hover{filter:brightness(1.08);}
+  .send-btn:disabled{background:var(--slate); cursor:not-allowed;}
+  .send-note{font-size:12px; color:var(--slate); margin-top:10px; min-height:16px;}
+  .send-note.ok{color:var(--success);}
+
+  .grade-tabs{display:flex; gap:6px; margin-bottom:10px;}
+  .grade-tab{flex:1; padding:9px 0; border-radius:9px; border:1px solid var(--line); background:var(--navy-2); color:var(--slate); font-size:13px; font-weight:700; cursor:pointer;}
+  .grade-tab.active{border-color:var(--amber); color:var(--amber);}
+  .room-grid{display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px;}
+  .room-chip{
+    width:52px; text-align:center; padding:9px 0; border-radius:9px; border:1px solid var(--line);
+    background:var(--navy-2); color:var(--slate); font-size:13px; font-weight:700; cursor:pointer; user-select:none;
+  }
+  .room-chip.active{background:var(--success); border-color:var(--success); color:#fff;}
+  .grade-all-btn{background:none; border:1px dashed var(--slate); color:var(--slate); border-radius:9px; padding:7px 12px; font-size:12px; cursor:pointer; margin-bottom:14px;}
+  .grade-all-btn:hover{color:#fff; border-color:#fff;}
+  .selected-summary{font-size:12px; color:var(--slate); margin-bottom:14px; line-height:1.6;}
+  .selected-summary b{color:var(--amber);}
+
+  .history-pane{border-left:1px solid var(--line); padding:24px 22px; overflow-y:auto; background:rgba(255,255,255,0.02);}
+  .history-pane h3{font-size:14px; letter-spacing:0.05em; color:var(--slate); margin:0 0 12px; text-transform:uppercase;}
+
+  .overview-grid{display:flex; flex-direction:column; gap:6px; margin-bottom:22px;}
+  .overview-row{display:flex; align-items:center; gap:8px;}
+  .overview-row .g-label{width:44px; font-size:12px; color:var(--slate); font-weight:700; flex-shrink:0;}
+  .overview-cells{display:flex; flex-wrap:wrap; gap:6px;}
+  .o-cell{
+    width:34px; height:30px; border-radius:7px; border:1px solid var(--line); background:var(--navy-2);
+    color:var(--slate); font-size:11px; font-weight:700; display:flex; align-items:center; justify-content:center;
+  }
+  .o-cell.wait{background:rgba(214,69,61,0.25); border-color:var(--alert); color:#fff; animation:pulseCell 1.2s infinite;}
+  .o-cell.done{background:rgba(62,142,90,0.2); border-color:var(--success); color:var(--success);}
+  .o-cell.replied{background:rgba(232,163,61,0.22); border-color:var(--amber); color:var(--amber); animation:pulseCell 1.2s infinite;}
+  @keyframes pulseCell{ 0%,100%{opacity:1;} 50%{opacity:0.5;} }
+
+  .call-item{
+    border:1px solid var(--line); border-radius:12px; padding:12px 14px; margin-bottom:10px;
+    display:flex; justify-content:space-between; align-items:flex-start; gap:10px;
+  }
+  .call-item .who{font-weight:700; font-size:14px;}
+  .call-item .why{color:var(--slate); font-size:12.5px; margin-top:2px;}
+  .call-item .reply-line{color:var(--amber); font-size:12.5px; margin-top:4px; font-weight:700;}
+  .call-item .when{color:var(--slate); font-size:11px; margin-top:4px;}
+  .status-tag{font-size:11px; padding:4px 9px; border-radius:999px; white-space:nowrap; font-weight:700;}
+  .status-tag.wait{background:rgba(232,163,61,0.18); color:var(--amber);}
+  .status-tag.done{background:rgba(62,142,90,0.18); color:var(--success);}
+  .empty-note{color:var(--slate); font-size:13px; padding:8px 0;}
+
+  #classroomScreen{flex:1; display:none; flex-direction:column;}
+  .setup-pane{flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; padding:24px; text-align:center;}
+  .setup-row{display:flex; gap:10px;}
+  .setup-pane select{
+    background:var(--navy-2); border:1px solid var(--line); color:#fff;
+    border-radius:10px; padding:14px 16px; font-size:17px; width:150px; text-align:center;
+  }
+  .setup-pane button.start-btn{
+    padding:13px 28px; border:none; border-radius:10px; background:var(--amber);
+    color:var(--navy); font-weight:700; font-size:15px; cursor:pointer;
+  }
+  .tts-toggle{background:none; border:1px solid var(--line); color:var(--slate); border-radius:999px; padding:8px 16px; font-size:12px; cursor:pointer; margin-top:6px;}
+  .tts-toggle.on{color:var(--amber); border-color:var(--amber);}
+
+  .board{flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; position:relative; overflow:hidden;}
+  .board .idle{display:flex; flex-direction:column; align-items:center; gap:10px;}
+  .idle .clock{font-family:'Black Han Sans',sans-serif; font-size:clamp(48px,10vw,96px); letter-spacing:0.03em;}
+  .idle .label{color:var(--slate); font-size:15px; letter-spacing:0.15em;}
+  .idle .room-tag{position:absolute; top:22px; right:26px; color:var(--slate); font-size:13px; border:1px solid var(--line); padding:6px 12px; border-radius:999px;}
+  .idle .tts-toggle{position:absolute; top:22px; left:26px;}
+
+  .alert-card{
+    display:none; flex-direction:column; align-items:center; gap:16px;
+    background:var(--alert); width:100%; height:100%; justify-content:center;
+    animation: flashbg 1.1s infinite;
+  }
+  @keyframes flashbg{ 0%,100%{background:#D6453D;} 50%{background:#B5352E;} }
+  .alert-card .siren{font-size:15px; letter-spacing:0.3em; color:rgba(255,255,255,0.85); font-weight:700;}
+  .alert-card .student{font-family:'Black Han Sans',sans-serif; font-size:clamp(38px,8vw,82px); line-height:1.05; text-align:center; padding:0 20px;}
+  .alert-card .reason-box{
+    background:rgba(0,0,0,0.22); border-radius:16px; padding:16px 30px; text-align:center;
+    font-size:clamp(19px,3.2vw,28px); font-weight:700; max-width:86%;
+  }
+  .reply-input{
+    width:min(90%, 480px); padding:14px 18px; border-radius:12px; border:2px solid rgba(255,255,255,0.35);
+    background:rgba(0,0,0,0.18); color:#fff; font-size:16px; text-align:center; font-family:inherit;
+  }
+  .reply-input::placeholder{ color:rgba(255,255,255,0.65); }
+  .reply-input:focus{ outline:none; border-color:#fff; }
+  .alert-btns{display:flex; gap:12px; margin-top:6px;}
+  .alert-card .ack-btn{
+    padding:16px 40px; border:none; border-radius:14px;
+    background:#fff; color:var(--alert); font-size:19px; font-weight:900; cursor:pointer;
+  }
+  .alert-card .replay-btn{
+    padding:16px 24px; border:2px solid rgba(255,255,255,0.6); border-radius:14px;
+    background:transparent; color:#fff; font-size:16px; font-weight:700; cursor:pointer;
+  }
+  @media (prefers-reduced-motion: reduce){ .alert-card, .o-cell.wait{animation:none;} }
+</style>
+</head>
+<body>
+
+  <div id="configBanner">
+    ⚠️ <b>Google Apps Script 설정이 필요합니다.</b> 이 파일 맨 아래 <code>SCRIPT_URL</code> 값을
+    본인의 웹 앱 URL로 교체해주세요. (설정 방법은 대화창 안내 참고)
+  </div>
+
+  <div id="roleScreen">
+    <div class="eyebrow">STUDENT CALL BOARD</div>
+    <h1 class="display">학생 호출 시스템</h1>
+    <p>이 화면을 어디에서 사용하시나요?</p>
+    <div class="role-cards">
+      <div class="role-card" onclick="selectRole('office')">
+        <span class="icon">🖥️</span>
+        <h2>교무실</h2>
+        <span>학생을 호출하는 화면</span>
+      </div>
+      <div class="role-card" onclick="selectRole('classroom')">
+        <span class="icon">📺</span>
+        <h2>교실 전자칠판</h2>
+        <span>호출을 받아 표시하는 화면</span>
+      </div>
+    </div>
+    <div class="conn-status" id="connStatus">서버 연결 확인 중…</div>
+  </div>
+
+  <div id="officeScreen">
+    <div class="topbar">
+      <div class="brand"><span class="dot"></span><b class="display">학생 호출 · 교무실</b></div>
+      <button class="switch-role" onclick="goToRoleScreen()">화면 전환</button>
+    </div>
+    <div class="office-body">
+      <div class="form-pane">
+        <div class="mode-tabs">
+          <button class="mode-tab active" id="tabSingle" onclick="setMode('single')">학생 호출</button>
+          <button class="mode-tab" id="tabBroadcast" onclick="setMode('broadcast')">단체 방송</button>
+        </div>
+
+        <div id="singleForm">
+          <h2 class="display">학생 호출 보내기</h2>
+          <p class="sub">교실을 선택하고 학생 정보를 입력하면 해당 교실 전자칠판에 소리·음성과 함께 표시됩니다.</p>
+
+          <div class="field-row">
+            <div class="field">
+              <label>학년</label>
+              <select id="sGrade" onchange="updateSingleRoomOptions()"></select>
+            </div>
+            <div class="field">
+              <label>반</label>
+              <select id="sRoom"></select>
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label>학생 번호</label>
+              <input id="fNumber" type="text" placeholder="번호">
+            </div>
+            <div class="field">
+              <label>학생 이름</label>
+              <input id="fName" type="text" placeholder="이름을 입력하세요">
+            </div>
+          </div>
+
+          <label style="font-size:12px;color:var(--slate);font-weight:700;">호출 사유</label>
+          <div class="chips" id="reasonChips">
+            <div class="chip" data-v="교무실로 오세요">교무실로 오세요</div>
+            <div class="chip" data-v="상담 요청">상담 요청</div>
+            <div class="chip" data-v="서류 제출">서류 제출</div>
+            <div class="chip" data-v="조퇴/외출">조퇴/외출</div>
+            <div class="chip" data-v="분실물 확인">분실물 확인</div>
+          </div>
+          <div class="field">
+            <label>사유 직접 입력 (선택)</label>
+            <input id="fReasonCustom" type="text" placeholder="선택한 사유가 없다면 여기에 직접 입력">
+          </div>
+
+          <button class="send-btn" id="sendSingleBtn" onclick="sendSingleCall()">📣 호출 보내기</button>
+          <div class="send-note" id="singleNote"></div>
+        </div>
+
+        <div id="broadcastForm" style="display:none;">
+          <h2 class="display">단체 방송 보내기</h2>
+          <p class="sub">여러 반을 동시에 선택하거나 학년 전체를 선택해서 같은 안내를 한 번에 보낼 수 있습니다.</p>
+
+          <div class="grade-tabs" id="bGradeTabs"></div>
+          <div class="room-grid" id="bRoomGrid"></div>
+          <button class="grade-all-btn" id="bGradeAllBtn" onclick="toggleGradeAll()"></button>
+          <div class="selected-summary" id="bSelectedSummary">선택된 교실이 없습니다.</div>
+
+          <div class="field">
+            <label>방송 내용</label>
+            <input id="bMessage" type="text" placeholder="예: 5교시 후 운동장으로 집합하세요">
+          </div>
+
+          <button class="send-btn" id="sendBroadcastBtn" onclick="sendBroadcast()">📢 단체 방송 보내기</button>
+          <div class="send-note" id="broadcastNote"></div>
+        </div>
+      </div>
+
+      <div class="history-pane">
+        <h3>교실별 현황</h3>
+        <div class="overview-grid" id="overviewGrid"></div>
+        <div class="empty-note" style="margin:-14px 0 20px;">🔴 대기중 · 🟠 답장 있음 · 🟢 확인됨</div>
+
+        <h3>최근 호출 내역</h3>
+        <div id="historyList"><div class="empty-note">아직 보낸 호출이 없습니다.</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="classroomScreen">
+    <div id="classroomSetup" class="setup-pane">
+      <div class="eyebrow" style="color:var(--amber);">CLASSROOM DISPLAY</div>
+      <h2 class="display" style="font-size:26px;margin:2px 0 6px;">이 화면의 교실을 선택하세요</h2>
+      <p style="color:var(--slate);font-size:13px;margin:0 0 6px;">교무실에서 보낸 대상 교실과 정확히 같아야 합니다</p>
+      <div class="setup-row">
+        <select id="cGrade" onchange="updateClassroomRoomOptions()"></select>
+        <select id="cRoom"></select>
+      </div>
+      <button class="start-btn" onclick="startClassroom()">전자칠판 시작</button>
+    </div>
+
+    <div id="classroomBoard" class="board" style="display:none;">
+      <span class="room-tag" id="roomTag"></span>
+      <div class="idle" id="idleView">
+        <button class="tts-toggle on" id="ttsToggleBtn" onclick="toggleTts()">🔊 음성 안내 켜짐</button>
+        <button class="tts-toggle" style="position:absolute; top:22px; left:200px;" onclick="testSpeechDiagnostic()">🔎 음성 테스트</button>
+        <div class="clock display" id="clockText">00:00</div>
+        <div class="label">호출 대기 중</div>
+      </div>
+      <div class="alert-card" id="alertCard">
+        <div class="siren" id="alertSiren">📣 학 생 호 출</div>
+        <div class="student display" id="alertStudent"></div>
+        <div class="reason-box" id="alertReason"></div>
+        <input class="reply-input" id="alertReplyInput" type="text" placeholder="예: 학생이 결석했습니다 (선택 입력, 교무실에 바로 보여요)">
+        <div class="alert-btns">
+          <button class="replay-btn" onclick="replaySpeech()">🔊 다시 듣기</button>
+          <button class="ack-btn" onclick="acknowledgeCall()">확인했습니다</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+/* =========================================================
+   Google Apps Script 설정
+   1) Code.gs 내용을 구글 스프레드시트의 Apps Script에 붙여넣고
+      웹 앱으로 배포(액세스: 모든 사용자)
+   2) 배포 후 나오는 웹 앱 URL을 아래 SCRIPT_URL 에 붙여넣기
+      예: https://script.google.com/macros/s/AKfycb.../exec
+   ========================================================= */
+const SCRIPT_URL = 'https://demo.example/api';
+
+let apiReady = false;
+
+function checkConfig(){
+  if(SCRIPT_URL.startsWith('YOUR_')){
+    document.getElementById('configBanner').style.display = 'block';
+    document.getElementById('connStatus').textContent = '⚠️ Apps Script 설정 전 (아래 안내 참고)';
+    document.getElementById('connStatus').className = 'conn-status bad';
+    return;
+  }
+  apiReady = true;
+  apiList().then(()=>{
+    document.getElementById('connStatus').textContent = '● 체험판 예시 데이터로 연결됨';
+    document.getElementById('connStatus').className = 'conn-status ok';
+    autoStartFromUrl();
+  }).catch(()=>{
+    document.getElementById('connStatus').textContent = '연결 실패: URL과 배포 설정을 확인해주세요';
+    document.getElementById('connStatus').className = 'conn-status bad';
+  });
+}
+
+/**
+ * 주소 뒤에 ?role=classroom&grade=2&room=3 처럼 붙여두면
+ * 역할 선택 화면 없이 바로 그 교실 전자칠판 화면으로 시작합니다.
+ * 예: https://woosik58.github.io/callboard/?role=classroom&grade=2&room=3
+ * 각 교실 컴퓨터/전자칠판마다 이 주소를 즐겨찾기(또는 앱 설치)해두면 됩니다.
+ */
+function autoStartFromUrl(){
+  const params = new URLSearchParams(window.location.search);
+  const role = params.get('role');
+  if(role === 'classroom'){
+    selectRole('classroom');
+    const g = params.get('grade');
+    const r = params.get('room');
+    if(g && r){
+      document.getElementById('cGrade').value = g;
+      updateClassroomRoomOptions();
+      document.getElementById('cRoom').value = r;
+      startClassroom();
+    }
+  } else if(role === 'office'){
+    selectRole('office');
+  }
+}
+
+async function apiList(){
+  const res = await fetch(`${SCRIPT_URL}?action=list`);
+  return res.json();
+}
+async function apiAdd(params){
+  const qs = new URLSearchParams(params).toString();
+  const res = await fetch(`${SCRIPT_URL}?action=add&${qs}`);
+  return res.json();
+}
+async function apiAck(id, reply){
+  let url = `${SCRIPT_URL}?action=ack&id=${encodeURIComponent(id)}`;
+  if(reply) url += `&reply=${encodeURIComponent(reply)}`;
+  const res = await fetch(url);
+  return res.json();
+}
+
+/* ---------------- 학년/반 구성 ---------------- */
+const GRADE_ROOM_COUNT = { 1: 8, 2: 8, 3: 9 };
+const GRADES = [1, 2, 3];
+
+function fillSelect(sel, items, fmt){
+  sel.innerHTML = items.map(v => `<option value="${v}">${fmt(v)}</option>`).join('');
+}
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+}
+function studentLabel(call){
+  const parts = [];
+  if(call.number) parts.push(`${call.number}번`);
+  if(call.name) parts.push(call.name);
+  return parts.length ? parts.join(' ') : '학생';
+}
+
+/* ---------------- 역할 전환 ---------------- */
+let officePollTimer = null;
+let classroomPollTimer = null;
+
+function selectRole(role){
+  if(!apiReady){
+    alert('먼저 Apps Script 설정을 완료해주세요. (파일 하단 SCRIPT_URL)');
+    return;
+  }
+  document.getElementById('roleScreen').style.display = 'none';
+  if(role === 'office'){
+    document.getElementById('officeScreen').style.display = 'flex';
+    initOfficeSelectors();
+    refreshOffice();
+    officePollTimer = setInterval(refreshOffice, 3000);
+  } else {
+    document.getElementById('classroomScreen').style.display = 'flex';
+    initClassroomSelectors();
+  }
+}
+function goToRoleScreen(){
+  clearInterval(officePollTimer);
+  clearInterval(classroomPollTimer);
+  clearInterval(clockTimer);
+  document.getElementById('officeScreen').style.display = 'none';
+  document.getElementById('classroomScreen').style.display = 'none';
+  document.getElementById('roleScreen').style.display = 'flex';
+}
+
+/* ================= 교무실 로직 ================= */
+let selectedChip = null;
+let officeMode = 'single';
+let bActiveGrade = 1;
+let bSelectedRooms = new Set();
+
+function setMode(mode){
+  officeMode = mode;
+  document.getElementById('tabSingle').classList.toggle('active', mode === 'single');
+  document.getElementById('tabBroadcast').classList.toggle('active', mode === 'broadcast');
+  document.getElementById('singleForm').style.display = mode === 'single' ? 'block' : 'none';
+  document.getElementById('broadcastForm').style.display = mode === 'broadcast' ? 'block' : 'none';
+}
+
+function initOfficeSelectors(){
+  const sGrade = document.getElementById('sGrade');
+  fillSelect(sGrade, GRADES, g => `${g}학년`);
+  updateSingleRoomOptions();
+
+  const tabsEl = document.getElementById('bGradeTabs');
+  tabsEl.innerHTML = GRADES.map(g =>
+    `<button class="grade-tab ${g===bActiveGrade?'active':''}" data-g="${g}">${g}학년</button>`
+  ).join('');
+  tabsEl.querySelectorAll('.grade-tab').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      bActiveGrade = parseInt(btn.dataset.g);
+      tabsEl.querySelectorAll('.grade-tab').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      renderRoomGrid();
+    });
+  });
+  renderRoomGrid();
+}
+
+function updateSingleRoomOptions(){
+  const g = parseInt(document.getElementById('sGrade').value);
+  const count = GRADE_ROOM_COUNT[g];
+  const rooms = Array.from({length: count}, (_, i) => i + 1);
+  fillSelect(document.getElementById('sRoom'), rooms, r => `${r}반`);
+}
+
+document.getElementById('reasonChips').addEventListener('click', (e)=>{
+  const chip = e.target.closest('.chip');
+  if(!chip) return;
+  document.querySelectorAll('#reasonChips .chip').forEach(c=>c.classList.remove('active'));
+  chip.classList.add('active');
+  selectedChip = chip.dataset.v;
+  document.getElementById('fReasonCustom').value = '';
+});
+
+async function sendSingleCall(){
+  const grade = parseInt(document.getElementById('sGrade').value);
+  const room = parseInt(document.getElementById('sRoom').value);
+  const classroom = `${grade}-${room}`;
+  const number = document.getElementById('fNumber').value.trim();
+  const name = document.getElementById('fName').value.trim();
+  const custom = document.getElementById('fReasonCustom').value.trim();
+  const reason = custom || selectedChip;
+  const note = document.getElementById('singleNote');
+
+  if((!number && !name) || !reason){
+    note.textContent = '번호 또는 이름 중 하나, 그리고 사유를 입력해주세요.';
+    note.className = 'send-note';
+    return;
+  }
+
+  const btn = document.getElementById('sendSingleBtn');
+  btn.disabled = true;
+
+  try{
+    await apiAdd({ type:'call', grade, room, classroom, number, name, reason, timestamp: Date.now() });
+    note.textContent = `${grade}학년 ${room}반으로 호출을 보냈습니다.`;
+    note.className = 'send-note ok';
+    document.getElementById('fNumber').value = '';
+    document.getElementById('fName').value = '';
+    document.getElementById('fReasonCustom').value = '';
+    document.querySelectorAll('#reasonChips .chip').forEach(c=>c.classList.remove('active'));
+    selectedChip = null;
+    refreshOffice();
+  }catch(e){
+    note.textContent = '전송 실패. 인터넷 연결과 Apps Script 설정을 확인해주세요.';
+    note.className = 'send-note';
+  }
+  btn.disabled = false;
+}
+
+function renderRoomGrid(){
+  const count = GRADE_ROOM_COUNT[bActiveGrade];
+  const grid = document.getElementById('bRoomGrid');
+  grid.innerHTML = Array.from({length: count}, (_, i) => i + 1).map(r=>{
+    const key = `${bActiveGrade}-${r}`;
+    const active = bSelectedRooms.has(key);
+    return `<div class="room-chip ${active?'active':''}" data-key="${key}">${bActiveGrade}-${r}</div>`;
+  }).join('');
+  grid.querySelectorAll('.room-chip').forEach(chip=>{
+    chip.addEventListener('click', ()=>{
+      const key = chip.dataset.key;
+      if(bSelectedRooms.has(key)) bSelectedRooms.delete(key);
+      else bSelectedRooms.add(key);
+      renderRoomGrid();
+      updateSelectedSummary();
+    });
+  });
+  updateGradeAllBtn();
+}
+
+function updateGradeAllBtn(){
+  const count = GRADE_ROOM_COUNT[bActiveGrade];
+  const allKeys = Array.from({length: count}, (_, i) => `${bActiveGrade}-${i+1}`);
+  const allSelected = allKeys.every(k => bSelectedRooms.has(k));
+  const btn = document.getElementById('bGradeAllBtn');
+  btn.textContent = allSelected ? `${bActiveGrade}학년 전체 선택 해제` : `${bActiveGrade}학년 전체 선택 (${count}개 반)`;
+}
+
+function toggleGradeAll(){
+  const count = GRADE_ROOM_COUNT[bActiveGrade];
+  const allKeys = Array.from({length: count}, (_, i) => `${bActiveGrade}-${i+1}`);
+  const allSelected = allKeys.every(k => bSelectedRooms.has(k));
+  allKeys.forEach(k => allSelected ? bSelectedRooms.delete(k) : bSelectedRooms.add(k));
+  renderRoomGrid();
+  updateSelectedSummary();
+}
+
+function updateSelectedSummary(){
+  const el = document.getElementById('bSelectedSummary');
+  if(bSelectedRooms.size === 0){
+    el.innerHTML = '선택된 교실이 없습니다.';
+    return;
+  }
+  const sorted = Array.from(bSelectedRooms).sort((a,b)=>{
+    const [ag,ar] = a.split('-').map(Number);
+    const [bg,br] = b.split('-').map(Number);
+    return ag - bg || ar - br;
+  });
+  el.innerHTML = `<b>${bSelectedRooms.size}개 교실</b> 선택됨 — ${sorted.join(', ')}`;
+}
+
+async function sendBroadcast(){
+  const message = document.getElementById('bMessage').value.trim();
+  const note = document.getElementById('broadcastNote');
+
+  if(bSelectedRooms.size === 0 || !message){
+    note.textContent = '교실을 하나 이상 선택하고 방송 내용을 입력해주세요.';
+    note.className = 'send-note';
+    return;
+  }
+
+  const btn = document.getElementById('sendBroadcastBtn');
+  btn.disabled = true;
+
+  const now = Date.now();
+  const targets = Array.from(bSelectedRooms);
+  try{
+    for(const key of targets){
+      const [grade, room] = key.split('-').map(Number);
+      await apiAdd({ type:'broadcast', grade, room, classroom:key, message, timestamp: now });
+    }
+    note.textContent = `${targets.length}개 교실로 방송을 보냈습니다.`;
+    note.className = 'send-note ok';
+    document.getElementById('bMessage').value = '';
+    refreshOffice();
+  }catch(e){
+    note.textContent = '전송 실패. 인터넷 연결과 Apps Script 설정을 확인해주세요.';
+    note.className = 'send-note';
+  }
+  btn.disabled = false;
+}
+
+async function refreshOffice(){
+  try{
+    const list = await apiList();
+    renderOverview(list);
+    renderHistory(list);
+  }catch(e){ /* 다음 폴링에서 재시도 */ }
+}
+
+function renderOverview(list){
+  const latestByRoom = {};
+  list.forEach(c => { latestByRoom[c.classroom] = c; });
+
+  const el = document.getElementById('overviewGrid');
+  el.innerHTML = GRADES.map(g=>{
+    const count = GRADE_ROOM_COUNT[g];
+    const cells = Array.from({length: count}, (_, i) => i + 1).map(r=>{
+      const key = `${g}-${r}`;
+      const c = latestByRoom[key];
+      let cls = '';
+      if(c) cls = c.reply ? 'replied' : (c.acknowledged ? 'done' : 'wait');
+      return `<div class="o-cell ${cls}" title="${key}">${r}</div>`;
+    }).join('');
+    return `<div class="overview-row"><span class="g-label">${g}학년</span><div class="overview-cells">${cells}</div></div>`;
+  }).join('');
+}
+
+function renderHistory(list){
+  const box = document.getElementById('historyList');
+  const recent = list.slice().reverse().slice(0, 12);
+  if(recent.length === 0){
+    box.innerHTML = '<div class="empty-note">아직 보낸 호출이 없습니다.</div>';
+    return;
+  }
+  box.innerHTML = recent.map(c=>{
+    const t = new Date(c.timestamp);
+    const time = t.getHours().toString().padStart(2,'0') + ':' + t.getMinutes().toString().padStart(2,'0');
+    const status = c.reply
+      ? '<span class="status-tag" style="background:rgba(232,163,61,0.18);color:var(--amber);">답장 있음</span>'
+      : (c.acknowledged
+        ? '<span class="status-tag done">확인됨</span>'
+        : '<span class="status-tag wait">대기중</span>');
+    const title = c.type === 'broadcast'
+      ? `${escapeHtml(c.classroom)} · 단체 방송`
+      : `${escapeHtml(c.classroom)} · ${escapeHtml(studentLabel(c))}`;
+    const detail = c.type === 'broadcast' ? c.message : c.reason;
+    const replyLine = c.reply ? `<div class="reply-line">↳ 교실 답장: ${escapeHtml(c.reply)}</div>` : '';
+    return `<div class="call-item">
+      <div>
+        <div class="who">${title}</div>
+        <div class="why">${escapeHtml(detail)}</div>
+        ${replyLine}
+        <div class="when">${time}</div>
+      </div>
+      ${status}
+    </div>`;
+  }).join('');
+}
+
+/* ================= 교실 전자칠판 로직 ================= */
+let myRoom = '';
+let myGradeLabel = '';
+let clockTimer = null;
+let lastSeenAlertedId = null;
+let audioCtx = null;
+let sirenTimer = null;
+let ttsEnabled = true;
+let lastSpeechText = '';
+
+function initClassroomSelectors(){
+  const cGrade = document.getElementById('cGrade');
+  fillSelect(cGrade, GRADES, g => `${g}학년`);
+  updateClassroomRoomOptions();
+}
+function updateClassroomRoomOptions(){
+  const g = parseInt(document.getElementById('cGrade').value);
+  const count = GRADE_ROOM_COUNT[g];
+  const rooms = Array.from({length: count}, (_, i) => i + 1);
+  fillSelect(document.getElementById('cRoom'), rooms, r => `${r}반`);
+}
+
+function startClassroom(){
+  const grade = parseInt(document.getElementById('cGrade').value);
+  const room = parseInt(document.getElementById('cRoom').value);
+  myRoom = `${grade}-${room}`;
+  myGradeLabel = `${grade}학년 ${room}반`;
+
+  document.getElementById('classroomSetup').style.display = 'none';
+  document.getElementById('classroomBoard').style.display = 'flex';
+  document.getElementById('roomTag').textContent = myGradeLabel;
+
+  requestNotificationPermission();
+  startKeepAlive();
+
+  updateClock();
+  clockTimer = setInterval(updateClock, 1000 * 30);
+  classroomPollTimer = setInterval(pollForCalls, 2500);
+  pollForCalls();
+}
+
+/**
+ * 브라우저가 백그라운드 탭의 타이머 속도를 늦추는 것을 막기 위해,
+ * 사람 귀에는 거의 들리지 않는 아주 작은 소리를 끊김 없이 계속 재생한다.
+ * 오디오를 재생 중인 탭은 대부분의 브라우저가 절전 스로틀링에서 제외해준다.
+ */
+let keepAliveOsc = null;
+function startKeepAlive(){
+  try{
+    if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if(audioCtx.state === 'suspended') audioCtx.resume().catch(()=>{});
+    if(keepAliveOsc) return; // 이미 재생 중이면 중복 생성 방지
+    const gain = audioCtx.createGain();
+    gain.gain.value = 0.0003; // 사람 귀에 사실상 들리지 않는 수준
+    keepAliveOsc = audioCtx.createOscillator();
+    keepAliveOsc.frequency.value = 30;
+    keepAliveOsc.connect(gain).connect(audioCtx.destination);
+    keepAliveOsc.start();
+
+    // 일부 브라우저는 탭이 백그라운드로 갈 때 AudioContext를 자동 정지시키므로,
+    // 화면이 다시 보일 때마다 재개를 시도한다.
+    document.addEventListener('visibilitychange', ()=>{
+      if(audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(()=>{});
+    });
+  }catch(e){ /* 오디오를 사용할 수 없는 환경 */ }
+}
+
+/**
+ * 데스크톱(윈도우) 알림 권한 요청.
+ * 전자칠판이 PC 입력 모드로 전환되어 이 화면이 안 보이는 상황에서도,
+ * 다른 창 위에 시스템 알림 배너가 뜨도록 하기 위함.
+ */
+function requestNotificationPermission(){
+  if(!('Notification' in window)) return;
+  if(Notification.permission === 'default'){
+    Notification.requestPermission();
+  }
+}
+
+function showDesktopNotification(title, body){
+  if(!('Notification' in window)) return;
+  if(Notification.permission !== 'granted') return;
+  try{
+    const n = new Notification(title, {
+      body: body,
+      icon: './icon-192.png',
+      tag: 'student-call-board',
+      requireInteraction: true
+    });
+    n.onclick = () => { window.focus(); n.close(); };
+  }catch(e){ /* 일부 환경(안드로이드 크롬 등)은 알림 API 제약이 있을 수 있음 */ }
+}
+
+async function pollForCalls(){
+  try{
+    const list = await apiList();
+    const mine = list.filter(c => c.classroom === myRoom);
+    if(mine.length === 0) return;
+    const latest = mine[mine.length - 1];
+    if(!latest.acknowledged && latest.id !== lastSeenAlertedId){
+      lastSeenAlertedId = latest.id;
+      showAlert(latest);
+    }
+  }catch(e){ /* 다음 폴링에서 재시도 */ }
+}
+
+function updateClock(){
+  const t = new Date();
+  document.getElementById('clockText').textContent =
+    t.getHours().toString().padStart(2,'0') + ':' + t.getMinutes().toString().padStart(2,'0');
+}
+
+function showAlert(call){
+  document.getElementById('idleView').style.display = 'none';
+  const card = document.getElementById('alertCard');
+  card.style.display = 'flex';
+  card.dataset.callId = call.id;
+  document.getElementById('alertReplyInput').value = '';
+
+  let speechText;
+  if(call.type === 'broadcast'){
+    document.getElementById('alertSiren').textContent = '📢 단 체 방 송';
+    document.getElementById('alertStudent').textContent = myGradeLabel;
+    document.getElementById('alertReason').textContent = call.message;
+    speechText = `${myGradeLabel} 안내 방송입니다. ${call.message}`;
+  } else {
+    document.getElementById('alertSiren').textContent = '📣 학 생 호 출';
+    document.getElementById('alertStudent').textContent = studentLabel(call);
+    document.getElementById('alertReason').textContent = call.reason;
+    speechText = `${myGradeLabel}, ${studentLabel(call)} 학생. ${call.reason}.`;
+  }
+  lastSpeechText = speechText;
+  startSiren();
+  speak(speechText);
+  showDesktopNotification(
+    call.type === 'broadcast' ? `📢 ${myGradeLabel} 단체 방송` : `📣 ${myGradeLabel} 학생 호출`,
+    call.type === 'broadcast' ? call.message : `${studentLabel(call)} · ${call.reason}`
+  );
+}
+
+async function acknowledgeCall(){
+  stopSiren();
+  stopSpeech();
+  const replyInput = document.getElementById('alertReplyInput');
+  const reply = replyInput.value.trim();
+  document.getElementById('alertCard').style.display = 'none';
+  document.getElementById('idleView').style.display = 'flex';
+  replyInput.value = '';
+
+  const callId = document.getElementById('alertCard').dataset.callId;
+  if(callId){
+    try{ await apiAck(callId, reply); }catch(e){ /* 무시 - 다음 폴링에서 유지됨 */ }
+  }
+}
+
+function beep(){
+  try{
+    if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(880, audioCtx.currentTime);
+    osc.frequency.setValueAtTime(660, audioCtx.currentTime + 0.18);
+    gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.35, audioCtx.currentTime + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.4);
+    osc.connect(gain).connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + 0.42);
+  }catch(e){ /* 오디오를 사용할 수 없는 환경 */ }
+}
+function startSiren(){
+  beep();
+  sirenTimer = setInterval(beep, 1400);
+}
+function stopSiren(){
+  clearInterval(sirenTimer);
+  sirenTimer = null;
+}
+
+function toggleTts(){
+  ttsEnabled = !ttsEnabled;
+  const btn = document.getElementById('ttsToggleBtn');
+  btn.textContent = ttsEnabled ? '🔊 음성 안내 켜짐' : '🔇 음성 안내 꺼짐';
+  btn.classList.toggle('on', ttsEnabled);
+  if(!ttsEnabled) stopSpeech();
+}
+function speak(text){
+  if(!ttsEnabled) return;
+  try{
+    if(!('speechSynthesis' in window)) return;
+    const synth = window.speechSynthesis;
+    synth.cancel();
+    // 크롬 계열 브라우저는 cancel() 직후 바로 speak()를 호출하면
+    // 소리 없이 씹히는 경우가 있어, 약간의 지연을 둔다.
+    setTimeout(()=>{
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'ko-KR';
+      u.rate = 0.95;
+      u.volume = 1;
+
+      const voices = synth.getVoices();
+      const koVoice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith('ko'));
+      if(koVoice) u.voice = koVoice;
+      // 한국어 음성 팩이 없는 기기라도 기본 음성으로 시도는 계속 진행한다.
+
+      u.onerror = (ev) => { console.warn('음성 안내 재생 실패:', ev.error); };
+      synth.speak(u);
+    }, 120);
+  }catch(e){ /* 음성 합성을 지원하지 않는 환경 */ }
+}
+function stopSpeech(){
+  try{ window.speechSynthesis.cancel(); }catch(e){}
+}
+function replaySpeech(){
+  if(lastSpeechText) speak(lastSpeechText);
+}
+
+/**
+ * 기기에서 바로 눌러서 음성 기능이 왜 안 되는지 확인할 수 있는 진단 기능.
+ * 개발자 도구 없이도 이 기기의 문제를 바로 알 수 있게 alert로 보여준다.
+ */
+function testSpeechDiagnostic(){
+  if(!('speechSynthesis' in window)){
+    alert('❌ 이 브라우저는 음성 합성(speechSynthesis) 기능 자체를 지원하지 않습니다.\n다른 브라우저(최신 크롬 등)로 시도해주세요.');
+    return;
+  }
+  const voices = window.speechSynthesis.getVoices();
+  if(voices.length === 0){
+    alert('⚠️ 이 기기에 설치된 음성이 하나도 없습니다.\n\n안드로이드 설정 → 일반 → 언어 및 입력 → 텍스트 음성 변환(TTS) 출력 에서\n"Google 텍스트 음성 변환 엔진"이 설치되어 있는지,\n그 안에 한국어 음성 데이터가 다운로드되어 있는지 확인해주세요.');
+    return;
+  }
+  const koVoices = voices.filter(v => v.lang && v.lang.toLowerCase().startsWith('ko'));
+  let msg = `설치된 음성 총 ${voices.length}개 중 한국어 음성 ${koVoices.length}개 발견.\n\n`;
+  if(koVoices.length === 0){
+    msg += '⚠️ 한국어 음성이 없어 발음이 이상하거나 안 나올 수 있습니다.\n(다른 언어 음성으로는 재생을 시도합니다)\n\n';
+  }
+  msg += '지금 테스트 문장을 재생합니다. 소리가 들리는지 확인해주세요.';
+  alert(msg);
+
+  const u = new SpeechSynthesisUtterance('음성 테스트입니다. 소리가 잘 들리시나요?');
+  if(koVoices.length > 0) u.voice = koVoices[0];
+  u.lang = 'ko-KR';
+  u.onstart = () => console.log('음성 재생 시작됨');
+  u.onerror = (ev) => alert('❌ 음성 재생 중 오류 발생: ' + ev.error);
+  u.onend = () => console.log('음성 재생 끝남 (오류 없이 종료)');
+  window.speechSynthesis.cancel();
+  setTimeout(()=> window.speechSynthesis.speak(u), 150);
+}
+
+if('speechSynthesis' in window){
+  // 일부 브라우저(특히 크롬)는 음성 목록을 비동기로 늦게 채워서,
+  // 미리 한 번 불러와 둔다.
+  window.speechSynthesis.getVoices();
+  window.speechSynthesis.onvoiceschanged = () => { window.speechSynthesis.getVoices(); };
+}
+
+if('serviceWorker' in navigator){
+  window.addEventListener('load', ()=>{
+    
+  });
+}
+
+checkConfig();
+</script>
+</body>
+</html>
