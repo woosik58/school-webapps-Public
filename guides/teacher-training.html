@@ -1,0 +1,48 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>교원 연수 이수 조사 사용 설명서</title><style>:root{--blue:#1f5fd1;--ink:#14213d;--sub:#4b5876;--acc:#ffc72c;--card:#f3f6fb;--line:#dde4ef}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:#fff;color:var(--ink);font:16px/1.65 "Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;word-break:keep-all}
+header{background:var(--blue);color:#fff;padding:32px max(5vw,16px) 28px}header p{margin:0;opacity:.92}
+h1{font-size:clamp(28px,4.5vw,40px);line-height:1.15;margin:6px 0 10px}.tag{display:inline-block;background:var(--acc);color:var(--ink);font-weight:700;font-size:14px;padding:3px 12px;border-radius:20px;margin:0 6px 6px 0}
+main{max-width:860px;margin:0 auto;padding:8px max(5vw,16px) 48px}h2{font-size:22px;margin:36px 0 12px;padding-bottom:6px;border-bottom:2px solid var(--line)}h3{font-size:18px;margin:22px 0 8px;color:var(--blue)}
+ol,ul{padding-left:1.4em;margin:0}li{margin:6px 0}code{background:var(--card);border:1px solid var(--line);border-radius:5px;padding:1px 5px;font-size:.92em;overflow-wrap:anywhere}
+.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:10px;margin:14px 0 0;padding:0;list-style:none;counter-reset:s}
+.flow li{background:var(--card);border-radius:12px;padding:12px 14px;margin:0;font-weight:600;counter-increment:s}.flow li::before{content:counter(s);display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--blue);color:#fff;margin-right:8px;font-size:14px}
+dl{margin:0}dt{font-weight:700;margin-top:14px}dd{margin:4px 0 0;color:var(--sub)}.note{background:#fff6d8;border-radius:12px;padding:12px 16px;margin-top:16px}
+nav{margin-top:14px}nav a{color:#fff;font-weight:600;margin-right:14px}
+@media print{header{background:#fff;color:var(--ink);border-bottom:3px solid var(--blue)}nav{display:none}}</style></head><body><header><span class="tag">학교생활</span><span class="tag">구글 시트</span>
+<h1>교원 연수 이수 조사</h1>
+<p>선생님들이 올해 이수한 연수(연수명, 연수기관, 이수번호, 이수일, 연수시간)를 한 화면에 여러 건 입력합니다. 담당 교사는 연수별로 묶어 보고, 선생님별 합계, 필수 연수 이수 현황, 미제출자를 확인하고 엑셀로 내려받습니다.</p>
+<p style="margin-top:8px">쓰는 사람: 모든 교사, 연수 담당 교사</p>
+<nav><a href="../index.html">← 웹앱 모음으로</a></nav></header>
+<main>
+<h2>한눈에 보는 순서</h2>
+<ol class="flow"><li>서버 준비</li><li>index.html에 주소 넣기</li><li>웹에 올리기</li><li>관리자 설정</li><li>주소 나눠 주기</li></ol>
+<h2>화면별 사용법</h2>
+<h3>선생님</h3>
+<ol><li>이름과 확인번호(숫자 4자리, 직접 정함)를 넣습니다.</li>
+<li>연수명은 목록에서 고르거나 직접 쓰고, 연수기관·이수번호·이수일·연수시간을 넣습니다. <b>+ 연수 추가</b>로 여러 건을 넣습니다.</li>
+<li>나이스나 엑셀의 이수 내역을 여러 줄 복사해 <b>엑셀에서 붙여넣기</b>로 한 번에 넣을 수도 있습니다(열 순서: 연수명, 연수기관, 이수번호, 이수일, 연수시간).</li>
+<li><b>제출하기</b>. 고칠 때는 같은 이름과 확인번호로 <b>내 제출 내역 불러오기</b> → 고친 뒤 다시 제출하면 새 내용으로 바뀝니다.</li></ol>
+<h3>연수 담당 교사 (관리자)</h3>
+<ol><li><b>관리자</b> 탭에서 비밀번호를 넣습니다.</li>
+<li><b>설정</b>: 조사 제목, 마감일, 안내문, 교사 명단(한 줄에 한 명), 연수 목록(한 줄에 하나, 필수 연수는 앞에 <code>*</code>)을 넣고 저장합니다.</li>
+<li><b>연수별 정리</b>: 연수마다 이수 인원·총 시간과 누가 어떤 이수번호로 들었는지 봅니다. 띄어쓰기·기호만 다른 연수명은 같은 연수로 묶습니다.</li>
+<li><b>필수 연수 현황</b>: 교사 × 필수 연수 표로 이수/미이수를 봅니다.</li>
+<li><b>미제출자</b>: 명단에서 아직 안 낸 선생님과 명단에 없는 이름(오타)을 보여 주고, 이름을 한 번에 복사할 수 있습니다.</li>
+<li><b>엑셀 내려받기</b>: 연수별 정리, 연수별 인원, 선생님별 합계, 전체 응답, 필수 연수 현황, 미제출자 시트가 한 파일로 받아집니다.</li>
+<li>확인번호를 잊은 선생님은 <b>선생님별</b>에서 삭제하면 처음부터 다시 낼 수 있습니다.</li></ol>
+<h2>1. 서버 준비 (구글 시트)</h2>
+<ol><li>구글 드라이브에서 <b>새 구글 시트</b>를 만듭니다.</li>
+<li>시트 메뉴 <b>확장 프로그램 → Apps Script</b>를 엽니다. 처음 있는 코드를 지우고 <b>Code.gs</b> 내용을 통째로 붙여 넣습니다.</li>
+<li>맨 위 <code>ADMIN_PW = '여기에-관리자-비밀번호'</code>를 원하는 비밀번호로 바꾸고 저장(Ctrl+S)합니다.</li>
+<li><b>배포 → 새 배포</b> → 유형 <b>웹 앱</b>, 실행 사용자 <b>나</b>, 액세스 권한 <b>모든 사용자</b> → 배포 → 권한 승인.</li>
+<li>나온 웹 앱 주소(<code>…/exec</code>)를 index.html 의 <code>API_URL</code> 따옴표 안에 붙여 넣습니다. 비워 두면 체험 모드로 동작합니다.</li>
+<li>Code.gs 를 고친 뒤에는 <b>배포 → 배포 관리 → 수정 → 버전: 새 버전 → 배포</b>를 해야 반영됩니다.</li></ol>
+<h2>2. 웹에 올리기 (GitHub Pages, 무료)</h2>
+<ol><li>github.com 에서 <b>+ → New repository</b>로 저장소를 만들고 index.html 을 올립니다.</li>
+<li><b>Settings → Pages</b> → Branch <b>main</b>, <b>/ (root)</b> → Save.</li>
+<li>1~2분 뒤 <code>https://(내아이디).github.io/(저장소이름)/</code> 주소로 열립니다. 이 주소를 메신저로 선생님들께 보냅니다.</li></ol>
+<h2>자주 묻는 질문</h2>
+<dl><dt>"확인번호가 맞지 않습니다"가 떠요.</dt><dd>처음 제출할 때 정한 번호를 넣어야 합니다. 잊었다면 관리자가 선생님별에서 삭제해 주세요.</dd>
+<dt>같은 연수가 두 줄로 나뉘어 보여요.</dt><dd>표기가 아예 다른 경우입니다(예: "아동학대" / "아동보호"). 설정의 연수 목록에 이름을 넣어 두면 선생님이 목록에서 골라 깔끔하게 묶입니다.</dd></dl>
+<div class="note"><b>개인정보 주의</b> · 관리자 비밀번호는 Code.gs(구글 서버)에만 있고, 교사 명단과 응답은 비밀번호를 넣어야만 내려 줍니다. 그래도 index.html 코드에는 이름을 적지 말고, 조사가 끝나면 시트를 정리하세요.</div>
+</main></body></html>
