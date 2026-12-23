@@ -375,7 +375,7 @@ window.DEMO_HANDLE = function(u, o){
 <body>
 <div class="wrap">
   <header>
-    <div class="eyebrow">관동중학교 3학년 · 2026학년도 2학기</div>
+    <div class="eyebrow">○○중학교 3학년 · 2026학년도 2학기</div>
     <div class="hd-row">
       <h1>2027. 고입 원서 제출</h1>
       <button id="adminToggleBtn" class="admin-btn">관리자 모드</button>
@@ -1457,7 +1457,7 @@ function ledgerHTML(ban){
     <td class="sch">${esc(s.apply1||'')}</td><td>${issueDateOf(s.apply1)}</td><td>${esc(s.result1||'')}</td>
     <td class="sch">${esc(s.apply2||'')}</td><td>${issueDateOf(s.apply2)}</td><td>${esc(s.result2||'')}</td><td></td></tr>`).join('');
   return `<section class="lg-page">
-    <div class="lg-top"><div class="lg-title">2027학년도 고등학교 입학전형 원서 발급 대장<small>관동중학교 3학년 ${ban}반</small></div>
+    <div class="lg-top"><div class="lg-title">2027학년도 고등학교 입학전형 원서 발급 대장<small>○○중학교 3학년 ${ban}반</small></div>
       <table class="lg-sign"><tr><th>담임</th><th>부장</th><th>교감</th><th>교장</th></tr><tr><td></td><td></td><td></td><td></td></tr></table></div>
     <table class="lg-tbl"><colgroup><col style="width:9mm"><col style="width:16mm"><col style="width:31mm"><col style="width:24mm"><col style="width:13mm"><col style="width:31mm"><col style="width:24mm"><col style="width:13mm"><col style="width:16mm"></colgroup>
       <thead><tr><th rowspan="2">번호</th><th rowspan="2">성명</th><th colspan="3">1차 원서</th><th colspan="3">2차 원서</th><th rowspan="2">담임 확인</th></tr>
@@ -1502,7 +1502,7 @@ function ledgerXlsx(){
       const x = ws.getCell(r1,c1); x.value = val == null ? '' : val; x.font = FN(bold); x.alignment = CEN;
     };
     ws.mergeCells(1,1,2,NC-16);
-    const t = ws.getCell(1,1); t.value = '2027학년도 고등학교 입학전형 원서 발급 대장\n관동중학교 3학년 ' + ban + '반';
+    const t = ws.getCell(1,1); t.value = '2027학년도 고등학교 입학전형 원서 발급 대장\n○○중학교 3학년 ' + ban + '반';
     t.font = {name:'맑은 고딕', size:14, bold:true}; t.alignment = CEN;
     const c0 = NC-16+1;
     ['담임','부장','교감','교장'].forEach((nm,i) => { box(1,c0+i*4,1,c0+i*4+3,nm,true,HF); box(2,c0+i*4,2,c0+i*4+3,''); });

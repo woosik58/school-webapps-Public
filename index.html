@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>관동중 웹앱 모음 체험판</title>
+<title>학교 웹앱 모음 체험판</title>
 <meta name="claude:search" content="학교에서 쓰는 웹앱들을 지어낸 예시 데이터로 직접 눌러 볼 수 있게 모은 체험판 포털입니다. 체육대회, 스포츠클럽 리그전, 고입 진학 조회, 학생 호출 같은 앱을 카드로 보여 주고, 검색과 분류로 찾아 바로 열어 보고, 우리 학교에서 쓸 수 있는 템플릿 파일을 내려받을 수 있습니다. 파란 하늘 아래 학교 건물 그림이 있는 밝은 화면입니다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@400;600;800&display=swap" rel="stylesheet">
@@ -67,7 +67,7 @@ dialog button{height:44px;padding:0 20px;border-radius:10px;border:0;background:
 <header class="band">
  <div class="wrap hero">
   <div>
-   <h1>관동중 웹앱 모음 <span style="display:inline-block;font-size:.45em;vertical-align:middle;background:var(--acc);color:var(--accink);padding:4px 12px;border-radius:20px">체험판</span></h1>
+   <h1>학교 웹앱 모음 <span style="display:inline-block;font-size:.45em;vertical-align:middle;background:var(--acc);color:var(--accink);padding:4px 12px;border-radius:20px">체험판</span></h1>
    <p class="lead">학교에서 만들어 쓰는 웹앱을 직접 눌러 볼 수 있습니다. 학생 이름, 성적, 점수는 모두 지어낸 예시라서 실제 개인정보는 하나도 없습니다. 관리자 비밀번호는 모두 0000입니다.</p>
    <p style="margin:0 0 18px"><a href="download/전체-웹앱-템플릿.zip" download style="display:inline-flex;align-items:center;height:48px;padding:0 20px;border-radius:12px;background:#ffc72c;color:#14213d;font-weight:800;text-decoration:none">전체 템플릿 한 번에 받기 (zip)</a></p>
    <div class="tools">
@@ -147,15 +147,14 @@ const ICONS={
  users:'<path d="M9 11a3 3 0 1 0 0-.01M3 20c0-3 3-5 6-5s6 2 6 5M16 8a3 3 0 1 1 1 5.8M18 15c2 .5 3 2 3 5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>'
 };
 const APPS=[
- {t:'2026 관동체육축제',who:'학생 · 교사',cat:'체육',ic:'run',c:'#e8452c',u:'apps/festival.html',z:'download/pe-festival.zip',d:'경기 일정, 자리 배치, 줄다리기·이어달리기 대진표, 종목별 결과와 종합 점수를 실시간으로 봅니다.'},
- {t:'스포츠클럽 리그전',who:'학생 · 교사',cat:'체육',ic:'trophy',c:'#f08a00',u:'apps/sports-league.html',z:'download/sports-league.zip',d:'관동중 스포츠클럽 리그 일정과 경기 결과, 순위표를 확인합니다.'},
+ {t:'2026 ○○체육축제',who:'학생 · 교사',cat:'체육',ic:'run',c:'#e8452c',u:'apps/festival.html',z:'download/pe-festival.zip',d:'경기 일정, 자리 배치, 줄다리기·이어달리기 대진표, 종목별 결과와 종합 점수를 실시간으로 봅니다.'},
+ {t:'스포츠클럽 리그전',who:'학생 · 교사',cat:'체육',ic:'trophy',c:'#f08a00',u:'apps/sports-league.html',z:'download/sports-league.zip',d:'○○중 스포츠클럽 리그 일정과 경기 결과, 순위표를 확인합니다.'},
  {t:'수행평가 조회 · 저글링 · 피클볼',who:'학생 · 교사',cat:'체육',ic:'pen',c:'#c2410c',u:'apps/pe-assessment.html',z:'download/pe-assessment.zip',d:'체육 수행평가(저글링·피클볼) 점수를 학생은 조회하고, 교사는 입력합니다.'},
  {t:'2027학년도 고입전형 안내',who:'학생 · 학부모',cat:'진학',ic:'cap',c:'#1f5fd1',u:'apps/hischool-guide.html',z:'download/hischool-guide.zip',d:'고등학교 유형과 장유 지역 진학 경로, 전형 일정을 한눈에 보는 가이드입니다.'},
  {t:'3학년 진학희망 조회부',who:'교사',cat:'진학',ic:'chart',c:'#0b5d63',u:'apps/hischool-wish.html',z:'download/hischool-wish.zip',d:'학교 유형별 희망 인원과 희망 학교 순위를 봅니다. 관리자 모드에서 고쳐 볼 수 있습니다.'},
  {t:'2027 고입 원서 제출',who:'교사',cat:'진학',ic:'doc',c:'#3b4fd8',u:'apps/hischool-apply.html',z:'download/hischool-apply.zip',d:'원서 접수 학교별·유형별 학생 수와 미접수 학생을 확인합니다. 관리자 모드에서 고쳐 볼 수 있습니다.'},
  {t:'학생 호출 시스템',who:'교사',cat:'학교생활',ic:'bell',c:'#7c3aed',u:'apps/callboard.html',z:'download/callboard.zip',d:'교무실에서 학생을 호출하면 교실 전자칠판에 바로 표시됩니다.'},
- {t:'2학기 교육과정·진로진학 설명회 학부모 등록부',who:'학부모',cat:'학교생활',ic:'users',c:'#0e7490',u:'apps/parent-register.html',z:'download/parent-register.zip',d:'설명회에 오신 학부모님이 휴대폰으로 참석 등록을 합니다.'},
- {t:'교원 연수 이수 조사',who:'교사',cat:'학교생활',ic:'doc',c:'#2457d6',u:'apps/teacher-training.html',z:'download/teacher-training.zip',d:'선생님들이 이수한 연수를 여러 건 한 번에 입력하고, 담당 교사는 연수별 정리·필수 연수 현황·미제출자를 보고 엑셀로 받습니다.'}
+ {t:'2학기 교육과정·진로진학 설명회 학부모 등록부',who:'학부모',cat:'학교생활',ic:'users',c:'#0e7490',u:'apps/parent-register.html',z:'download/parent-register.zip',d:'설명회에 오신 학부모님이 휴대폰으로 참석 등록을 합니다.'}
 ];
 const CATS=['전체','체육','진학','학교생활'];
 let cat='전체';
@@ -166,7 +165,7 @@ function render(){
  const q=$('#q').value.trim().toLowerCase();
  const shown=APPS.map((a,i)=>({...a,i})).filter(a=>(cat==='전체'||a.cat===cat)&&(!q||(a.t+a.d+a.who+a.cat).toLowerCase().includes(q)));
  const groups=CATS.slice(1).filter(c=>shown.some(a=>a.cat===c));
- $('#list').innerHTML=groups.length?groups.map(g=>`<section class="sec"><h2>${g}</h2><p>${{체육:'체육대회와 스포츠클럽, 체육 수업에서 씁니다.',진학:'3학년 고입 진학 지도에 씁니다.',학교생활:'교실 운영, 학부모 행사, 교무 업무에 씁니다.'}[g]}</p><div class="grid">${shown.filter(a=>a.cat===g).map(a=>`
+ $('#list').innerHTML=groups.length?groups.map(g=>`<section class="sec"><h2>${g}</h2><p>${{체육:'체육대회와 스포츠클럽, 체육 수업에서 씁니다.',진학:'3학년 고입 진학 지도에 씁니다.',학교생활:'교실 운영과 학부모 행사에 씁니다.'}[g]}</p><div class="grid">${shown.filter(a=>a.cat===g).map(a=>`
   <article class="app"><div class="top"><span class="ic" style="background:${a.c}"><svg viewBox="0 0 24 24">${ICONS[a.ic]}</svg></span><div><h3>${esc(a.t)}</h3><div class="who">${esc(a.who)}</div></div></div>
   <p class="d">${esc(a.d)}</p>
   <div class="act"><a class="go" href="${a.u}">체험해 보기</a><a href="${a.z.replace('download/','guides/').replace('.zip','.html')}">사용법</a><a href="${a.z}" download>템플릿 받기</a></div></article>`).join('')}</div></section>`).join(''):'<p class="empty">찾는 앱이 없습니다. 다른 이름으로 찾아 보세요.</p>';
